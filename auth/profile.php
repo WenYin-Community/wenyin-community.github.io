@@ -67,9 +67,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 		}
 		else
 		{
-			$stmt = wy_db()->prepare('UPDATE users SET password = ?, token_version = token_version + 1, bbs_password = NULL, bbs_salt = NULL, fails = 0, lock_until = 0 WHERE uid = ?');
+			$hasTv = wy_has_token_version();
+			$tvSet = $hasTv ? ', token_version = token_version + 1' : '';
+			$stmt = wy_db()->prepare('UPDATE users SET password = ?' . $tvSet . ', bbs_password = NULL, bbs_salt = NULL, fails = 0, lock_until = 0 WHERE uid = ?');
 			$stmt->execute(array(wy_password_hash(md5($new)), $user['uid']));
-			$newVer = (isset($user['token_version']) ? intval($user['token_version']) : 1) + 1;
+			$newVer = $hasTv ? ((isset($user['token_version']) ? intval($user['token_version']) : 1) + 1) : 1;
 			session_regenerate_id(true);
 			$_SESSION['csrf'] = wy_rand_hex(32);
 			wy_set_auth_cookie(wy_ticket_make($user['uid'], $user['username'], $newVer));

@@ -164,7 +164,8 @@ function wy_api_password($app, $data)
 			wy_json(1002, '旧密码错误');
 		}
 
-		$stmt = wy_db()->prepare('UPDATE users SET password = ?, token_version = token_version + 1, bbs_password = NULL, bbs_salt = NULL, fails = 0, lock_until = 0 WHERE uid = ?');
+		$tvSet = wy_has_token_version() ? ', token_version = token_version + 1' : '';
+		$stmt = wy_db()->prepare('UPDATE users SET password = ?' . $tvSet . ', bbs_password = NULL, bbs_salt = NULL, fails = 0, lock_until = 0 WHERE uid = ?');
 		$stmt->execute(array(wy_password_hash($password), $user['uid']));
 		wy_audit($app['app_id'], $user['uid'], 'password_sync');
 	}

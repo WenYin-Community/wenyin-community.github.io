@@ -50,6 +50,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 			foreach($vStmt->fetchAll() as $vr) $validGids[] = intval($vr['id']);
 		}
 
+		$hasTokenVer = wy_has_token_version();
 		$pdo = wy_db();
 		$pdo->beginTransaction();
 		try {
@@ -61,13 +62,19 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 				$stmt->execute(array($uid, $gid));
 			}
 			wy_rebuild_user_apps($uid);
-			$stmt = $pdo->prepare('UPDATE users SET token_version = token_version + 1 WHERE uid = ?');
-			$stmt->execute(array($uid));
+			if($hasTokenVer)
+			{
+				$stmt = $pdo->prepare('UPDATE users SET token_version = token_version + 1 WHERE uid = ?');
+				$stmt->execute(array($uid));
+			}
 			wy_audit('auth', $admin_user['uid'], 'admin_group_assign');
 			$pdo->commit();
-			$notice = '组分配已保存（站点准入已同步展开，旧票据已失效）';
+			$notice = $hasTokenVer
+				? '组分配已保存（站点准入已同步展开，旧票据已失效）'
+				: '组分配已保存（站点准入已同步展开；提示：数据库尚缺 users.token_version 列，请尽快执行升级 SQL 以启用旧票据即时失效）';
 		} catch(Throwable $e) {
 			if($pdo->inTransaction()) $pdo->rollBack();
+			error_log('[wyauth] admin_group_assign failed: ' . $e->getMessage());
 			$error = '保存失败，请重试';
 		}
 	}
@@ -82,6 +89,7 @@ admin_header('用户 · ' . $target['username']);
 ?>
 
 <?php if($notice): ?><div class="alert alert-success py-2"><?php echo wy_h($notice); ?></div><?php endif; ?>
+<?php if($error): ?><div class="alert alert-danger py-2"><?php echo wy_h($error); ?></div><?php endif; ?>
 
 <nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="index.php">用户管理</a></li><li class="breadcrumb-item active"><?php echo wy_h($target['username']); ?></li></ol></nav>
 

@@ -31,6 +31,21 @@ function wy_db()
 	return $pdo;
 }
 
+// 探测 users.token_version 列是否存在（兼容未执行升级 SQL 的既有库，避免写路径直接回滚或 500）
+function wy_has_token_version()
+{
+	static $has = null;
+	if($has !== null) return $has;
+	try {
+		$stmt = wy_db()->query("SHOW COLUMNS FROM users LIKE 'token_version'");
+		$has = (bool)$stmt->fetch();
+	} catch(Throwable $e) {
+		$has = false;
+	}
+	if(!$has) error_log('[wyauth] users.token_version column missing; run: ALTER TABLE users ADD COLUMN token_version INT UNSIGNED NOT NULL DEFAULT 1 AFTER verified;');
+	return $has;
+}
+
 // ---------------- 基础输出 ----------------
 
 function wy_json($code, $message = '', $data = null)

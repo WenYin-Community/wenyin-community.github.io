@@ -46,7 +46,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	else
 	{
 		$setVerified = wy_smtp_verify_enabled() ? ', verified = 1' : '';
-		$stmt = wy_db()->prepare('UPDATE users SET password = ?, token_version = token_version + 1, bbs_password = NULL, bbs_salt = NULL, reset_token = NULL, reset_expire = 0, fails = 0, lock_until = 0' . $setVerified . ' WHERE uid = ? AND reset_token = ? AND reset_expire > ? AND status = 1');
+		$tvSet = wy_has_token_version() ? ', token_version = token_version + 1' : '';
+		$stmt = wy_db()->prepare('UPDATE users SET password = ?' . $tvSet . ', bbs_password = NULL, bbs_salt = NULL, reset_token = NULL, reset_expire = 0, fails = 0, lock_until = 0' . $setVerified . ' WHERE uid = ? AND reset_token = ? AND reset_expire > ? AND status = 1');
 		$stmt->execute(array(wy_password_hash(md5($password)), $user['uid'], $tokenHash, time()));
 		if($stmt->rowCount() === 1)
 		{

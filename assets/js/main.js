@@ -129,6 +129,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // 无任何逐像素 JS 循环，全程 GPU 加速
     var canvas = document.getElementById('inkCanvas');
     var heroSection = document.getElementById('hero');
+    var refreshCanvasTheme = null;
     var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (canvas && heroSection && !prefersReducedMotion) {
         var canHover = window.matchMedia('(hover: hover)').matches;
@@ -151,10 +152,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 // 与 --gradient-hero (160deg) 协调的柔和紫色渐变遮罩
                 function createMaskFill(cw, ch) {
+                    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                     var grad = ctx.createLinearGradient(0, 0, cw * 0.36, ch);
-                    grad.addColorStop(0, '#46297a');
-                    grad.addColorStop(0.5, '#633cb1');
-                    grad.addColorStop(1, '#7e54cb');
+                    if (isDark) {
+                        grad.addColorStop(0, '#1a1030');
+                        grad.addColorStop(0.5, '#2d1b54');
+                        grad.addColorStop(1, '#432878');
+                    } else {
+                        grad.addColorStop(0, '#46297a');
+                        grad.addColorStop(0.5, '#633cb1');
+                        grad.addColorStop(1, '#7e54cb');
+                    }
                     return grad;
                 }
 
@@ -215,6 +223,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
                 }
                 resizeCanvas();
+                refreshCanvasTheme = resizeCanvas;
 
                 var resizeTimer = null;
                 window.addEventListener('resize', function() {
@@ -367,8 +376,81 @@ document.addEventListener('DOMContentLoaded', function() {
             langToggle.checked = lang === 'en';
         }
 
+        // Sync theme toggle accessible labels with language
+        if (typeof updateThemeToggleUI === 'function') {
+            updateThemeToggleUI();
+        }
+
         // Re-run typewriter with new language
         runTypewriter(typewriterEl);
+    }
+
+    // ======================== Theme Switching (Light / Dark) ========================
+    var THEME_KEY = 'wenyin-theme';
+    var themeToggle = document.getElementById('themeToggle');
+    var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    var systemThemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+    function getCurrentTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    }
+
+    function updateThemeToggleUI() {
+        if (!themeToggle) return;
+        var isDark = getCurrentTheme() === 'dark';
+        var icon = themeToggle.querySelector('i');
+        if (icon) {
+            icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+        }
+        var label;
+        if (currentLang === 'en') {
+            label = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+        } else {
+            label = isDark ? '切换亮色模式' : '切换暗色模式';
+        }
+        themeToggle.setAttribute('aria-label', label);
+        themeToggle.setAttribute('title', label);
+        themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
+
+    function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        if (themeColorMeta) {
+            themeColorMeta.setAttribute('content', next === 'dark' ? '#120d1d' : '#fcfafd');
+        }
+        if (persist) {
+            try {
+                localStorage.setItem(THEME_KEY, next);
+            } catch (e) { /* ignore */ }
+        }
+        updateThemeToggleUI();
+        if (refreshCanvasTheme) {
+            refreshCanvasTheme();
+        }
+    }
+
+    // Initialize theme
+    var savedTheme = null;
+    try {
+        savedTheme = localStorage.getItem(THEME_KEY);
+    } catch (e) { /* ignore */ }
+    var initTheme = savedTheme || (systemThemeQuery && systemThemeQuery.matches ? 'dark' : 'light');
+    applyTheme(initTheme, false);
+
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function() {
+            applyTheme(getCurrentTheme() === 'dark' ? 'light' : 'dark', true);
+        });
+    }
+
+    if (systemThemeQuery && systemThemeQuery.addEventListener) {
+        systemThemeQuery.addEventListener('change', function(e) {
+            try {
+                if (localStorage.getItem(THEME_KEY)) return;
+            } catch (err) { /* ignore */ }
+            applyTheme(e.matches ? 'dark' : 'light', false);
+        });
     }
 
     // Initialize language

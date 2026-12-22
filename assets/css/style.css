@@ -33,6 +33,7 @@ html { scroll-behavior: smooth; }
 
 body {
     font-family: var(--font-body);
+    font-size: 1.0625rem;
     font-weight: 400;
     line-height: 1.75;
     color: var(--text-ink);
@@ -125,7 +126,7 @@ body {
 }
 
 .navbar-brand {
-    margin-right: 1.5rem;
+    margin-right: 1rem;
     padding: 0.2rem 0;
 }
 
@@ -151,8 +152,8 @@ body {
     gap: 0.35rem;
     color: rgba(255, 255, 255, 0.92);
     font-weight: 500;
-    font-size: 0.925rem;
-    padding: 0.5rem 0.95rem;
+    font-size: 1rem;
+    padding: 0.5rem 0.8rem;
     border-radius: var(--radius-pill);
     letter-spacing: 0.2px;
     transition: color var(--transition-base), background-color var(--transition-base);
@@ -207,7 +208,7 @@ body {
     border-radius: var(--radius-pill);
     border: 1px solid rgba(255, 255, 255, 0.42);
     color: rgba(255, 255, 255, 0.94);
-    font-size: 0.85rem;
+    font-size: 0.925rem;
     font-weight: 500;
     background: rgba(255, 255, 255, 0.06);
     white-space: nowrap;
@@ -233,7 +234,7 @@ body {
     background: rgba(255, 255, 255, 0.18);
     backdrop-filter: blur(8px);
     color: #fff;
-    font-size: 0.85rem;
+    font-size: 0.925rem;
     font-weight: 500;
     white-space: nowrap;
     transition: all var(--transition-base);
@@ -357,13 +358,13 @@ body {
     color: rgba(255, 255, 255, 0.8);
     transition: color 0.3s ease;
     user-select: none;
-    font-size: 0.75rem;
+    font-size: 0.825rem;
     letter-spacing: 0.5px;
 }
 
 /* ======================== 下拉菜单 ======================== */
 .dropdown-panel {
-    min-width: 244px;
+    min-width: 256px;
     padding: 0.55rem;
     margin-top: 0.65rem;
     border: 1px solid var(--border-soft);
@@ -375,7 +376,7 @@ body {
 .dropdown-panel .dropdown-item {
     padding: 0.55rem 0.8rem;
     border-radius: var(--radius-sm);
-    font-size: 0.875rem;
+    font-size: 0.95rem;
     color: var(--text-body);
     transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
     display: flex;
@@ -393,7 +394,7 @@ body {
     text-align: center;
     color: var(--text-muted-purple);
     opacity: 0.78;
-    font-size: 0.85rem;
+    font-size: 0.92rem;
     flex-shrink: 0;
     transition: color 0.16s ease, opacity 0.16s ease;
 }
@@ -420,7 +421,7 @@ body {
 }
 
 .dropdown-panel .dropdown-item .badge {
-    font-size: 0.625rem;
+    font-size: 0.7rem;
     padding: 0.25em 0.55em;
     border-radius: var(--radius-pill);
 }
@@ -434,7 +435,7 @@ body {
     display: block;
     color: var(--text-muted-purple);
     opacity: 0.8;
-    font-size: 0.75rem;
+    font-size: 0.825rem;
     margin-top: 0.12rem;
     line-height: 1.4;
 }
@@ -505,7 +506,7 @@ body {
 
 .hero-title {
     font-family: var(--font-display);
-    font-size: clamp(2.5rem, 5.8vw, 4.2rem);
+    font-size: clamp(2.75rem, 6vw, 4.6rem);
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: 0.12em;
@@ -520,7 +521,7 @@ html[lang="en"] .hero-title {
 
 .hero-tagline {
     font-family: var(--font-serif);
-    font-size: clamp(1.125rem, 2.3vw, 1.5rem);
+    font-size: clamp(1.25rem, 2.5vw, 1.65rem);
     letter-spacing: 0.2em;
     opacity: 0.94;
     margin-bottom: 0.9rem;
@@ -550,7 +551,7 @@ html[lang="en"] .hero-tagline {
 }
 
 .hero-desc {
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     opacity: 0.86;
     margin-bottom: 2.5rem;
     font-weight: 400;
@@ -577,7 +578,7 @@ html[lang="en"] .hero-tagline {
     padding: 0.65rem 1.65rem;
     border-radius: var(--radius-pill);
     text-decoration: none;
-    font-size: 0.95rem;
+    font-size: 1.025rem;
     font-weight: 500;
     transition: all var(--transition-base);
 }
@@ -606,7 +607,7 @@ html[lang="en"] .hero-tagline {
     padding: 0.16rem 0.55rem;
     background: rgba(255, 255, 255, 0.16);
     border-radius: var(--radius-pill);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
 }
 
 .hero-github-star i {
@@ -688,7 +689,7 @@ html[lang="en"] .hero-tagline {
 
 .section-header h2 {
     font-family: var(--font-serif);
-    font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+    font-size: clamp(1.95rem, 3.5vw, 2.5rem);
     font-weight: 700;
     color: var(--text-ink);
     margin-bottom: 0.85rem;
@@ -712,7 +713,7 @@ html[lang="en"] .hero-tagline {
 
 .section-header p {
     color: var(--text-muted-purple);
-    font-size: 1rem;
+    font-size: 1.1rem;
     font-weight: 400;
     line-height: 1.7;
     max-width: 580px;
@@ -783,14 +784,14 @@ html[lang="en"] .hero-tagline {
 .feature-item-title {
     font-family: var(--font-serif);
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     color: var(--text-ink);
     margin-bottom: 0.45rem;
 }
 
 .feature-item-desc {
     color: var(--text-muted-purple);
-    font-size: 0.875rem;
+    font-size: 0.95rem;
     font-weight: 400;
     line-height: 1.68;
     margin-bottom: 0;
@@ -852,7 +853,7 @@ html[lang="en"] .hero-tagline {
     align-items: center;
     padding: 0.28rem 0.85rem;
     border-radius: var(--radius-pill);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -864,7 +865,7 @@ html[lang="en"] .hero-tagline {
 
 .feature-content h2 {
     font-family: var(--font-serif);
-    font-size: clamp(1.6rem, 2.8vw, 2.15rem);
+    font-size: clamp(1.8rem, 3vw, 2.35rem);
     font-weight: 700;
     color: var(--text-ink);
     margin-bottom: 0.4rem;
@@ -873,14 +874,14 @@ html[lang="en"] .hero-tagline {
 .feature-content .feature-subtitle {
     font-family: var(--font-display);
     color: var(--text-muted-purple);
-    font-size: 0.975rem;
+    font-size: 1.0625rem;
     margin-bottom: 1.25rem;
     letter-spacing: 0.03em;
 }
 
 .feature-content p {
     color: var(--text-body);
-    font-size: 0.975rem;
+    font-size: 1.0625rem;
     font-weight: 400;
     line-height: 1.85;
     max-width: 54ch;
@@ -900,7 +901,7 @@ html[lang="en"] .hero-tagline {
     padding: 0;
     color: #c4b5fd;
     font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
-    font-size: 0.92rem;
+    font-size: 1rem;
     line-height: 1.95;
     position: relative;
     overflow: hidden;
@@ -935,7 +936,7 @@ html[lang="en"] .hero-tagline {
 
 .terminal-title {
     margin-left: auto;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     color: rgba(196, 181, 253, 0.6);
     letter-spacing: 0.03em;
 }
@@ -1015,14 +1016,14 @@ html[lang="en"] .hero-tagline {
 .showcase-card .card-title {
     font-family: var(--font-serif);
     font-weight: 700;
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     color: var(--text-ink);
     margin-bottom: 0.7rem;
 }
 
 .showcase-card .card-text {
     color: var(--text-body);
-    font-size: 0.915rem;
+    font-size: 0.985rem;
     font-weight: 400;
     line-height: 1.8;
     margin-bottom: 1.4rem;
@@ -1076,10 +1077,11 @@ html[lang="en"] .hero-tagline {
 .cta-banner h2 {
     font-family: var(--font-serif);
     font-weight: 700;
-    font-size: clamp(1.5rem, 2.5vw, 1.85rem);
+    font-size: clamp(1.7rem, 2.8vw, 2.1rem);
 }
 
 .cta-banner p {
+    font-size: 1.0625rem;
     opacity: 0.9;
     font-weight: 400;
     line-height: 1.8;
@@ -1094,7 +1096,7 @@ html[lang="en"] .hero-tagline {
 
 .opensource-title {
     font-family: var(--font-display);
-    font-size: clamp(2rem, 3.8vw, 2.75rem);
+    font-size: clamp(2.2rem, 4vw, 3rem);
     font-weight: 400;
     color: var(--text-ink);
     letter-spacing: 0.01em;
@@ -1108,7 +1110,7 @@ html[lang="en"] .hero-tagline {
 .opensource-quote {
     font-family: var(--font-serif);
     color: var(--text-body);
-    font-size: 1rem;
+    font-size: 1.1rem;
     line-height: 2;
     font-weight: 500;
     background: rgba(255, 255, 255, 0.68);
@@ -1148,18 +1150,18 @@ html[lang="en"] .hero-tagline {
     border-radius: var(--radius-pill);
     padding: 0.58rem 1.5rem;
     font-weight: 500;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     transition: all var(--transition-base);
 }
 
 .btn-sm {
     padding: 0.44rem 1.15rem;
-    font-size: 0.85rem;
+    font-size: 0.92rem;
 }
 
 .btn-lg {
     padding: 0.72rem 1.75rem;
-    font-size: 0.975rem;
+    font-size: 1.0625rem;
 }
 
 .btn:active { transform: scale(0.97); }
@@ -1331,7 +1333,7 @@ html[lang="en"] .hero-tagline {
 .footer-mimo a {
     color: var(--text-muted-purple);
     text-decoration: none;
-    font-size: 0.875rem;
+    font-size: 0.95rem;
     transition: color var(--transition-base);
 }
 
@@ -1341,19 +1343,19 @@ html[lang="en"] .hero-tagline {
 
 .footer-mimo .footer-brand {
     font-family: var(--font-serif);
-    font-size: 1.1rem;
+    font-size: 1.2rem;
     font-weight: 700;
 }
 
 .footer-mimo .footer-desc {
     color: var(--text-muted-purple);
-    font-size: 0.875rem;
+    font-size: 0.95rem;
     font-weight: 400;
     line-height: 1.8;
 }
 
 .footer-mimo h3 {
-    font-size: 0.8rem;
+    font-size: 0.9rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.12em;
@@ -1402,7 +1404,7 @@ html[lang="en"] .hero-tagline {
     background: rgba(255, 255, 255, 0.72);
     border: 1px solid var(--border-soft);
     color: var(--text-muted-purple);
-    font-size: 0.92rem;
+    font-size: 1rem;
     transition: all var(--transition-base);
 }
 
@@ -1421,7 +1423,7 @@ html[lang="en"] .hero-tagline {
 
 .footer-copyright {
     color: var(--text-muted-purple);
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     letter-spacing: 0.04em;
 }
 
@@ -1505,19 +1507,19 @@ html[lang="en"] .hero-tagline {
     .hero-mimo { min-height: 76vh; }
     .hero-title { letter-spacing: 0.08em; }
     .hero-tagline { letter-spacing: 0.12em; }
-    .hero-desc { font-size: 0.975rem; }
+    .hero-desc { font-size: 1.05rem; }
 
     .pillar-card { padding: 1.4rem 0.95rem; }
     .icon-box { width: 56px; height: 56px; border-radius: 14px; }
 
     .feature-media-frame { padding: 0.6rem; border-radius: 14px; }
-    .feature-content h2 { font-size: 1.5rem; }
+    .feature-content h2 { font-size: 1.65rem; }
 
-    .terminal-box { font-size: 0.8rem; }
+    .terminal-box { font-size: 0.875rem; }
     .terminal-body { padding: 1.2rem 1.25rem 1.4rem; }
 
     .cta-banner { padding: 2.25rem 1.6rem; border-radius: 18px; }
-    .opensource-quote { padding: 1.15rem 1.25rem; font-size: 0.94rem; }
+    .opensource-quote { padding: 1.15rem 1.25rem; font-size: 1rem; }
 }
 
 /* ======================== 无障碍：减少动画 ======================== */

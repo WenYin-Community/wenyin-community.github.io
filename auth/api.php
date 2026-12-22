@@ -1,6 +1,9 @@
 <?php
 // wenyinos 认证中心 · API 入口（仅 POST JSON）
+define('WY_API_MODE', true);
 require __DIR__ . '/core.php';
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
 
 if($_SERVER['REQUEST_METHOD'] !== 'POST')
 {
@@ -30,10 +33,15 @@ if($action === '')
 // 验签（app_id 必须存在且启用；时间窗 + nonce 防重放）
 $app = wy_app_verify($app_id, $action, $raw_body, $timestamp, $nonce, $sign);
 
-// IP 维度失败限速（兑换类接口同样受限，防止被扫）
-if(wy_ip_fail_exceeded())
+// 仅对凭据校验类（verify/password）按 app_id 维度限速，防止单次错密封死分站服务器 IP 连坐 ticket/revoke
+if(in_array($action, array('verify', 'password', 'migrate'), true))
 {
-	wy_json(1008, '请求过于频繁，请稍后再试');
+	$stmt = wy_db()->prepare('SELECT COUNT(*) AS n FROM audit_log WHERE app_id = ? AND action IN (\'verify_fail\', \'login_fail\') AND date > ?');
+	$stmt->execute(array($app['app_id'], time() - intval(wy_config('ip_fail_window'))));
+	if(intval($stmt->fetch()['n']) >= max(60, intval(wy_config('ip_fail_limit')) * 3))
+	{
+		wy_json(1008, '请求过于频繁，请稍后再试');
+	}
 }
 
 switch($action)
@@ -106,6 +114,13 @@ function wy_api_ticket($app, $data)
 	$user = wy_find_user_by_uid($info['uid']);
 	if(!$user) wy_json(1001, '用户不存在');
 	if(intval($user['status']) !== 1) wy_json(1003, '账号已禁用');
+	if(isset($user['token_version']) && intval($user['token_version']) !== intval($info['ver'])) wy_json(2001, '票据无效或已过期');
+	$blocked = wy_verify_blocked($user);
+	if($blocked !== '')
+	{
+		wy_audit($app['app_id'], $user['uid'], 'ticket_unverified');
+		wy_json(1009, $blocked);
+	}
 
 	$apps = wy_user_apps($user['uid']);
 	if(!in_array($app['app_id'], $apps, true))
@@ -132,21 +147,26 @@ function wy_api_password($app, $data)
 
 	$user = wy_find_user($account);
 	if(!$user) wy_json(1001, '用户不存在');
+	if(intval($user['status']) !== 1) wy_json(1003, '账号已禁用');
+	if(wy_is_super($user['uid'])) wy_json(1004, '超级管理员账号禁止通过分站 API 修改密码或邮箱');
 
-	// 密码更新（可选；双层哈希）。提供时校验旧密码（H-2）：自助改密路径强制携带；
-	// 管理员重置场景不带（另行审计标记），secret 泄露时无法无凭据改普通用户密码
+	$remain = wy_lock_remaining($user);
+	if($remain > 0) wy_json(1005, '账号已锁定，请 ' . ceil($remain / 60) . ' 分钟后再试');
+
+	// 密码更新：强制要求校验 old_password（防分站 secret 泄露无凭据篡改全站密码）
 	if($password !== '')
 	{
 		$old_password = isset($data['old_password']) ? strtolower(trim((string)$data['old_password'])) : '';
-		if($old_password !== '')
+		if($old_password === '' || !preg_match('/^[a-f0-9]{32}$/', $old_password)) wy_json(3001, '必须提供合法的 32 位旧密码');
+		if(!wy_password_verify($old_password, $user['password']))
 		{
-			if(!preg_match('/^[a-f0-9]{32}$/', $old_password)) wy_json(3001, '旧密码格式错误');
-			if(!wy_password_verify($old_password, $user['password'])) wy_json(1002, '旧密码错误');
+			wy_login_fail($user, $app['app_id']);
+			wy_json(1002, '旧密码错误');
 		}
 
-		$stmt = wy_db()->prepare('UPDATE users SET password = ? WHERE uid = ?');
+		$stmt = wy_db()->prepare('UPDATE users SET password = ?, token_version = token_version + 1, bbs_password = NULL, bbs_salt = NULL, fails = 0, lock_until = 0 WHERE uid = ?');
 		$stmt->execute(array(wy_password_hash($password), $user['uid']));
-		wy_audit($app['app_id'], $user['uid'], $old_password !== '' ? 'password_sync' : 'password_sync_admin');
+		wy_audit($app['app_id'], $user['uid'], 'password_sync');
 	}
 
 	// 昵称可选更新
@@ -181,10 +201,11 @@ function wy_api_password($app, $data)
 		$stmt->execute(array($birthday, $user['uid']));
 	}
 
-	// 邮箱可选更新（冲突则跳过该字段：密码已更新，返回 1006）
+	// 邮箱可选更新（格式校验 + 冲突跳过）
 	$email_conflict = 0;
 	if($email !== '' && $email !== $user['email'])
 	{
+		if(!is_email_format($email)) wy_json(3001, '邮箱格式错误');
 		$stmt = wy_db()->prepare('SELECT uid FROM users WHERE email = ? AND uid != ? LIMIT 1');
 		$stmt->execute(array($email, $user['uid']));
 		if($stmt->fetch())
@@ -232,7 +253,7 @@ function wy_api_migrate($app, $data)
 		}
 	}
 
-	$stmt = wy_db()->prepare('INSERT INTO users (username, password, email, realname, status, create_date) VALUES (?, ?, NULLIF(?, \'\'), ?, 1, ?)');
+	$stmt = wy_db()->prepare('INSERT INTO users (username, password, email, realname, status, verified, create_date) VALUES (?, ?, NULLIF(?, \'\'), ?, 1, 0, ?)');
 	$stmt->execute(array($account, wy_password_hash($password), $email, $realname, time()));
 	$uid = wy_db()->lastInsertId();
 
@@ -252,24 +273,11 @@ function wy_api_revoke($app, $data)
 	$ticket = isset($data['ticket']) ? (string)$data['ticket'] : '';
 	if($ticket !== '')
 	{
-		// 过期票据解析会失败，此时按其签名结构无法取得 jti——允许失败静默（幂等）
-		$pos = strrpos($ticket, '.');
-		if($pos !== false)
+		$info = wy_ticket_decode_raw($ticket);
+		if($info && $info['expire'] >= time())
 		{
-			$payload = base64_decode(strtr(substr($ticket, 0, $pos), '-_', '+/'), true);
-			if($payload !== false)
-			{
-				$arr = explode('|', $payload);
-				if(count($arr) === 4)
-				{
-					// 仅当签名有效才允许撤销（防伪造占用黑名单）
-					if(hash_equals(hash_hmac('sha256', $payload, wy_config('ticket_key')), substr($ticket, $pos + 1)))
-					{
-						wy_ticket_revoke($arr[3], intval($arr[2]));
-						wy_audit($app['app_id'], intval($arr[0]), 'ticket_revoke');
-					}
-				}
-			}
+			wy_ticket_revoke($info['jti'], $info['expire']);
+			wy_audit($app['app_id'], $info['uid'], 'ticket_revoke');
 		}
 	}
 	wy_json(0, 'ok');

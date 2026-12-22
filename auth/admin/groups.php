@@ -66,10 +66,21 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	}
 	elseif($action === 'delete')
 	{
-		$id = intval($_POST['id']);
+		$id = intval(isset($_POST['id']) ? $_POST['id'] : 0);
+		$gStmt = wy_db()->prepare('SELECT id, name FROM groups WHERE id = ? LIMIT 1');
+		$gStmt->execute(array($id));
+		$gRow = $gStmt->fetch();
 		$member_count = wy_db()->prepare('SELECT COUNT(*) AS n FROM user_group WHERE group_id = ?');
 		$member_count->execute(array($id));
-		if(intval($member_count->fetch()['n']) > 0)
+		if(!$gRow)
+		{
+			$error = '组不存在';
+		}
+		elseif($gRow['name'] === wy_config('super_group') || $id === 4)
+		{
+			$error = '禁止删除系统内置组（超级管理 / 默认注册用户组）';
+		}
+		elseif(intval($member_count->fetch()['n']) > 0)
 		{
 			$error = '组内仍有成员，先移出成员再删除';
 		}
@@ -120,8 +131,8 @@ admin_header('组管理');
 				<div class="d-flex gap-3">
 				<?php foreach($APPS as $app_id => $app_name): ?>
 					<div class="form-check form-check-inline me-0">
-						<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo $app_id; ?>" id="a<?php echo intval($g['id']) . $app_id; ?>" <?php echo in_array($app_id, $apps_arr, true) ? 'checked' : ''; ?>>
-						<label class="form-check-label small" for="a<?php echo intval($g['id']) . $app_id; ?>"><?php echo $app_name; ?></label>
+						<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo wy_h($app_id); ?>" id="a<?php echo intval($g['id']) . wy_h($app_id); ?>" <?php echo in_array($app_id, $apps_arr, true) ? 'checked' : ''; ?>>
+						<label class="form-check-label small" for="a<?php echo intval($g['id']) . wy_h($app_id); ?>"><?php echo wy_h($app_name); ?></label>
 					</div>
 				<?php endforeach; ?>
 				</div>
@@ -136,7 +147,7 @@ admin_header('组管理');
 		</form>
 		<div class="d-flex justify-content-between align-items-center mt-2">
 			<span class="small text-muted">成员 <?php echo isset($member_counts[intval($g['id'])]) ? $member_counts[intval($g['id'])] : 0; ?> 人</span>
-			<?php if(isset($member_counts[intval($g['id'])]) && $member_counts[intval($g['id'])] == 0): ?>
+			<?php if(empty($member_counts[intval($g['id'])]) && $g['name'] !== wy_config('super_group') && intval($g['id']) !== 4): ?>
 			<form method="post" class="d-inline" onsubmit="return confirm('确认删除该组？');">
 				<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 				<input type="hidden" name="action" value="delete">
@@ -161,8 +172,8 @@ admin_header('组管理');
 				<div class="d-flex gap-3">
 				<?php foreach($APPS as $app_id => $app_name): ?>
 					<div class="form-check form-check-inline me-0">
-						<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo $app_id; ?>" id="new<?php echo $app_id; ?>">
-						<label class="form-check-label small" for="new<?php echo $app_id; ?>"><?php echo $app_name; ?></label>
+						<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo wy_h($app_id); ?>" id="new<?php echo wy_h($app_id); ?>">
+						<label class="form-check-label small" for="new<?php echo wy_h($app_id); ?>"><?php echo wy_h($app_name); ?></label>
 					</div>
 				<?php endforeach; ?>
 				</div>

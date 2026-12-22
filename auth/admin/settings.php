@@ -12,23 +12,58 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 
 	if($action === 'save_mail')
 	{
-		wy_setting_set('smtp_host', trim((string)$_POST['smtp_host']));
-		wy_setting_set('smtp_port', intval($_POST['smtp_port']));
-		wy_setting_set('smtp_secure', in_array($_POST['smtp_secure'], array('ssl', 'tls', 'none'), TRUE) ? $_POST['smtp_secure'] : 'ssl');
-		wy_setting_set('smtp_user', trim((string)$_POST['smtp_user']));
-		if((string)$_POST['smtp_pass'] !== '') wy_setting_set('smtp_pass', (string)$_POST['smtp_pass']);
-		wy_setting_set('smtp_from', trim((string)$_POST['smtp_from']));
-		wy_setting_set('smtp_from_name', trim((string)$_POST['smtp_from_name']));
-		wy_audit('auth', $admin_user['uid'], 'admin_smtp_save');
-		$notice = '邮件设置已保存（密码留空表示不修改）';
+		$host = trim((string)(isset($_POST['smtp_host']) ? $_POST['smtp_host'] : ''));
+		$port = intval(isset($_POST['smtp_port']) ? $_POST['smtp_port'] : 465);
+		$sec  = isset($_POST['smtp_secure']) ? (string)$_POST['smtp_secure'] : 'ssl';
+		$from = trim((string)(isset($_POST['smtp_from']) ? $_POST['smtp_from'] : ''));
+		$fromName = str_replace(array("\r", "\n"), '', trim((string)(isset($_POST['smtp_from_name']) ? $_POST['smtp_from_name'] : '')));
+		if($host !== '' && !preg_match('/^[A-Za-z0-9.\-]+$/', $host))
+		{
+			$error = 'SMTP 主机格式无效';
+		}
+		elseif($port < 1 || $port > 65535)
+		{
+			$error = 'SMTP 端口需在 1-65535 之间';
+		}
+		elseif($from !== '' && !is_email_format($from))
+		{
+			$error = '发件邮箱格式无效';
+		}
+		else
+		{
+			wy_setting_set('smtp_host', $host);
+			wy_setting_set('smtp_port', $port);
+			wy_setting_set('smtp_secure', in_array($sec, array('ssl', 'tls', 'none'), TRUE) ? $sec : 'ssl');
+			wy_setting_set('smtp_user', trim((string)(isset($_POST['smtp_user']) ? $_POST['smtp_user'] : '')));
+			if(isset($_POST['smtp_pass']) && (string)$_POST['smtp_pass'] !== '') wy_setting_set('smtp_pass', (string)$_POST['smtp_pass']);
+			wy_setting_set('smtp_from', $from);
+			wy_setting_set('smtp_from_name', $fromName);
+			wy_audit('auth', $admin_user['uid'], 'admin_smtp_save');
+			$notice = '邮件设置已保存（密码留空表示不修改）';
+		}
 	}
 	elseif($action === 'save_register')
 	{
-		wy_setting_set('register_enabled', isset($_POST['register_enabled']) && (string)$_POST['register_enabled'] === '1' ? '1' : '0');
-		wy_setting_set('register_group', intval($_POST['register_group']));
-		wy_setting_set('smtp_verify', isset($_POST['smtp_verify']) && (string)$_POST['smtp_verify'] === '1' ? '1' : '0');
-		wy_audit('auth', $admin_user['uid'], 'admin_register_save');
-		$notice = '注册设置已保存';
+		$regGroup = intval(isset($_POST['register_group']) ? $_POST['register_group'] : 4);
+		$gStmt = wy_db()->prepare('SELECT id, name FROM groups WHERE id = ? LIMIT 1');
+		$gStmt->execute(array($regGroup));
+		$gRow = $gStmt->fetch();
+		if(!$gRow)
+		{
+			$error = '所选默认注册组不存在';
+		}
+		elseif($gRow['name'] === wy_config('super_group'))
+		{
+			$error = '严禁将超级管理组设为默认注册组';
+		}
+		else
+		{
+			wy_setting_set('register_enabled', isset($_POST['register_enabled']) && (string)$_POST['register_enabled'] === '1' ? '1' : '0');
+			wy_setting_set('register_group', $regGroup);
+			wy_setting_set('smtp_verify', isset($_POST['smtp_verify']) && (string)$_POST['smtp_verify'] === '1' ? '1' : '0');
+			wy_audit('auth', $admin_user['uid'], 'admin_register_save');
+			$notice = '注册设置已保存';
+		}
 	}
 	elseif($action === 'save_captcha')
 	{

@@ -43,7 +43,7 @@ return array(
 
 	// 票据签名密钥（生产：64 位随机 hex，openssl rand -hex 32）
 	'ticket_key' => wy_env('WY_TICKET_KEY', ''),
-	'ticket_ttl'  => intval(wy_env('WY_TICKET_TTL', 7200)),
+	'ticket_ttl'  => intval(wy_env('WY_TICKET_TTL', 604800)),
 
 	// Cookie（本地：.wenyinos.test + http；生产：.wenyinos.com + secure true）
 	'cookie_domain' => wy_env('WY_COOKIE_DOMAIN', '.wenyinos.test'),

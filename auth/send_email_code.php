@@ -58,13 +58,14 @@ $_SESSION['email_code'] = $code;
 $_SESSION['email_code_email'] = $email;
 $_SESSION['email_code_time'] = time();
 $_SESSION['email_code_expire'] = time() + 600;
+$_SESSION['email_code_fails'] = 0;
 
 $result = wy_smtp_send($email, '【玟茵开源社区】修改邮箱验证码', wy_code_mail_html($code, '修改邮箱'));
 if($result !== TRUE)
 {
-	unset($_SESSION['email_code'], $_SESSION['email_code_email'], $_SESSION['email_code_expire']);
+	unset($_SESSION['email_code'], $_SESSION['email_code_email'], $_SESSION['email_code_expire'], $_SESSION['email_code_fails']);
 	error_log('[auth] email code mail failed: ' . $result . ' (uid=' . $user['uid'] . ')');
-	echo json_encode(array('code' => 1, 'message' => '邮件发送失败：' . $result));
+	echo json_encode(array('code' => 1, 'message' => '邮件发送失败，请稍后重试或联系管理员'));
 	exit;
 }
 

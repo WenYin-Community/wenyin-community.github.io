@@ -24,7 +24,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	elseif($action === 'nickname')
 	{
 		$realname = trim((string)(isset($_POST['realname']) ? $_POST['realname'] : ''));
-		if(strlen($realname) > 60)
+		if(mb_strlen($realname, 'UTF-8') > 60)
 		{
 			$error = '昵称最长 60 个字符';
 			$error_card = 'nickname';
@@ -44,8 +44,14 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 		$new = (string)(isset($_POST['newpassword']) ? $_POST['newpassword'] : '');
 		$new2 = (string)(isset($_POST['newpassword2']) ? $_POST['newpassword2'] : '');
 
-		if(!wy_password_verify(md5($old), $user['password']))
+		if(wy_lock_remaining($user) > 0)
 		{
+			$error = '尝试次数过多，账号已暂时锁定';
+			$error_card = 'password';
+		}
+		elseif(!wy_password_verify(md5($old), $user['password']))
+		{
+			wy_login_fail($user, 'auth');
 			$error = '原密码不正确';
 			$error_card = 'password';
 		}
@@ -61,8 +67,12 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 		}
 		else
 		{
-			$stmt = wy_db()->prepare('UPDATE users SET password = ?, fails = 0, lock_until = 0 WHERE uid = ?');
+			$stmt = wy_db()->prepare('UPDATE users SET password = ?, token_version = token_version + 1, bbs_password = NULL, bbs_salt = NULL, fails = 0, lock_until = 0 WHERE uid = ?');
 			$stmt->execute(array(wy_password_hash(md5($new)), $user['uid']));
+			$newVer = (isset($user['token_version']) ? intval($user['token_version']) : 1) + 1;
+			session_regenerate_id(true);
+			$_SESSION['csrf'] = wy_rand_hex(32);
+			wy_set_auth_cookie(wy_ticket_make($user['uid'], $user['username'], $newVer));
 			wy_audit('auth', $user['uid'], 'profile_password');
 			header('Location: profile.php?saved=password');
 			exit;
@@ -123,13 +133,23 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 		}
 		elseif(!hash_equals((string)$_SESSION['email_code'], $code))
 		{
-			$error = '验证码不正确';
+			$fails = isset($_SESSION['email_code_fails']) ? intval($_SESSION['email_code_fails']) + 1 : 1;
+			$_SESSION['email_code_fails'] = $fails;
+			if($fails >= 5)
+			{
+				unset($_SESSION['email_code'], $_SESSION['email_code_email'], $_SESSION['email_code_expire'], $_SESSION['email_code_time'], $_SESSION['email_code_fails']);
+				$error = '验证码连续错误次数过多，已失效，请重新发送';
+			}
+			else
+			{
+				$error = '验证码不正确';
+			}
 			$error_card = 'email';
 		}
 		else
 		{
 			// 一次性：无论后续是否成功都失效，防重放
-			unset($_SESSION['email_code'], $_SESSION['email_code_email'], $_SESSION['email_code_expire'], $_SESSION['email_code_time']);
+			unset($_SESSION['email_code'], $_SESSION['email_code_email'], $_SESSION['email_code_expire'], $_SESSION['email_code_time'], $_SESSION['email_code_fails']);
 
 			$occupied = wy_find_user($newemail);
 			if($occupied)
@@ -139,11 +159,16 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 			}
 			else
 			{
-				$stmt = wy_db()->prepare('UPDATE users SET email = ?, verified = 1 WHERE uid = ?');
-				$stmt->execute(array($newemail, $user['uid']));
-				wy_audit('auth', $user['uid'], 'profile_email');
-				header('Location: profile.php?saved=email');
-				exit;
+				try {
+					$stmt = wy_db()->prepare('UPDATE users SET email = ?, verified = 1 WHERE uid = ?');
+					$stmt->execute(array($newemail, $user['uid']));
+					wy_audit('auth', $user['uid'], 'profile_email');
+					header('Location: profile.php?saved=email');
+					exit;
+				} catch(PDOException $e) {
+					$error = '该邮箱已被其他账号使用';
+					$error_card = 'email';
+				}
 			}
 		}
 	}
@@ -243,8 +268,11 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			<?php if($saved !== '' && isset($saved_msg[$saved])): ?>
 			<div class="alert alert-success py-2 small" style="border-radius:8px;"><i class="fas fa-check-circle"></i> <?php echo wy_h($saved_msg[$saved]); ?></div>
 			<?php endif; ?>
-			<?php if($error !== ''): ?>
-			<div class="alert alert-danger py-2 small" style="border-radius:8px;"><?php echo wy_h($error); ?>（<?php echo $error_card === 'nickname' ? '昵称' : ($error_card === 'password' ? '密码' : '邮箱'); ?>设置）</div>
+			<?php if($error !== ''):
+				$card_labels = array('nickname' => '昵称设置', 'basic' => '基本资料', 'password' => '密码设置', 'email' => '邮箱设置');
+				$card_label  = isset($card_labels[$error_card]) ? $card_labels[$error_card] : '安全校验';
+			?>
+			<div class="alert alert-danger py-2 small" style="border-radius:8px;"><?php echo wy_h($error); ?>（<?php echo $card_label; ?>）</div>
 			<?php endif; ?>
 
 			<!-- 昵称 -->

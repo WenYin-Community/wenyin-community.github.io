@@ -28,16 +28,18 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	}
 	else
 	{
-		$user = wy_find_user($email);
+		$stmt = wy_db()->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
+		$stmt->execute(array($email));
+		$user = $stmt->fetch();
 		$done = TRUE;   // 统一提示，不暴露邮箱是否存在
 
-		if($user && intval($user['status']) === 1)
+		if($user && intval($user['status']) === 1 && (wy_smtp_verify_enabled() || intval($user['verified']) === 1))
 		{
 			if(wy_reset_mail_allowed($user['uid']))
 			{
 				$token = wy_rand_hex(64);
 				$stmt = wy_db()->prepare('UPDATE users SET reset_token = ?, reset_expire = ? WHERE uid = ?');
-				$stmt->execute(array($token, time() + 1800, $user['uid']));
+				$stmt->execute(array(hash('sha256', $token), time() + 1800, $user['uid']));
 
 				$link = wy_base_url() . '/reset.php?token=' . rawurlencode($token);
 				$result = wy_smtp_send($user['email'], '【玟茵开源社区】重置您的账号密码', wy_reset_mail_html($user['username'], $link, 30));
@@ -47,10 +49,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 				}
 				else
 				{
+					// 发信失败回滚 token 并维持统一成功提示（防邮箱存在性枚举与 SMTP 报错泄露）
+					$stmt = wy_db()->prepare('UPDATE users SET reset_token = NULL, reset_expire = 0 WHERE uid = ?');
+					$stmt->execute(array($user['uid']));
 					wy_audit('auth', $user['uid'], 'reset_mail_fail');
 					error_log('[auth] reset mail failed: ' . $result . ' (uid=' . $user['uid'] . ')');
-					$done = FALSE;
-					$error = '邮件发送失败：' . $result . '（请联系社区管理员）';
 				}
 			}
 			// 频率内重复请求：静默成功（防枚举）

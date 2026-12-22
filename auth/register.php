@@ -29,9 +29,13 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	{
 		$error = '会话已过期，请重试';
 	}
-	elseif(!preg_match('/^[A-Za-z0-9_\.\-]{2,32}$/', $form['username']))
+	elseif(!preg_match('/^[A-Za-z0-9_][A-Za-z0-9_\.]{0,30}[A-Za-z0-9_]$/', $form['username']) || in_array(strtolower($form['username']), array('guest', 'admin', 'root', 'system'), TRUE))
 	{
-		$error = '用户名需为 2-32 位字母 / 数字 / 下划线';
+		$error = '用户名需为 2-32 位字母 / 数字 / 下划线 / 点（不能使用保留词）';
+	}
+	elseif(mb_strlen($form['realname'], 'UTF-8') > 60)
+	{
+		$error = '昵称长度不能超过 60 个字符';
 	}
 	elseif(!is_email_format($form['email']))
 	{
@@ -53,34 +57,53 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 		{
 			$error = '注册过于频繁，请稍后再试';
 		}
-		elseif(wy_find_user($form['username']))
+		elseif(wy_find_user($form['username']) || wy_find_user($form['email']))
 		{
-			$error = '该用户名暂不可用';
-		}
-		elseif(wy_find_user($form['email']))
-		{
-			$error = '该邮箱暂不可用';
+			$error = '该用户名或邮箱暂不可用';
 		}
 		else
 		{
-			$stmt = wy_db()->prepare('INSERT INTO users (username, password, email, realname, status, verified, create_date) VALUES (?, ?, ?, ?, 1, 0, ?)');
-			$stmt->execute(array($form['username'], wy_password_hash(md5($password)), $form['email'], $form['realname'], time()));
-			$uid = wy_db()->lastInsertId();
-
 			$default_group = intval(wy_setting('register_group', '4'));
-			$stmt = wy_db()->prepare('INSERT IGNORE INTO user_group (uid, group_id) VALUES (?, ?)');
-			$stmt->execute(array($uid, $default_group));
-			wy_expand_user_apps($uid);
-			wy_audit('auth', $uid, 'register_ok');
-
-			// 注册后不使用自动登录：账号须经验证后方可登录
-			$registered = TRUE;
-			$user = wy_find_user_by_uid($uid);
-			if(wy_smtp_verify_enabled() && $user['email'] !== '')
+			$gStmt = wy_db()->prepare('SELECT id, name FROM groups WHERE id = ? LIMIT 1');
+			$gStmt->execute(array($default_group));
+			$gRow = $gStmt->fetch();
+			if(!$gRow || $gRow['name'] === wy_config('super_group'))
 			{
-				$result = wy_send_verify_mail($user);
-				$mail_sent = ($result === TRUE);
-				if(!$mail_sent) error_log('[auth] verify mail failed: ' . $result . ' (uid=' . $uid . ')');
+				$error = '系统默认注册组配置异常，请联系管理员';
+			}
+			else
+			{
+				$pdo = wy_db();
+				$uid = 0;
+				try {
+					$pdo->beginTransaction();
+					$stmt = $pdo->prepare('INSERT INTO users (username, password, email, realname, status, verified, create_date) VALUES (?, ?, ?, ?, 1, 0, ?)');
+					$stmt->execute(array($form['username'], wy_password_hash(md5($password)), $form['email'], $form['realname'], time()));
+					$uid = $pdo->lastInsertId();
+
+					$stmt = $pdo->prepare('INSERT IGNORE INTO user_group (uid, group_id) VALUES (?, ?)');
+					$stmt->execute(array($uid, $default_group));
+					wy_expand_user_apps($uid);
+					wy_audit('auth', $uid, 'register_ok');
+					$pdo->commit();
+				} catch(PDOException $e) {
+					if($pdo->inTransaction()) $pdo->rollBack();
+					$uid = 0;
+					$error = '该用户名或邮箱暂不可用';
+				}
+
+				if($uid)
+				{
+					// 注册后不使用自动登录：账号须经验证后方可登录
+					$registered = TRUE;
+					$user = wy_find_user_by_uid($uid);
+					if(wy_smtp_verify_enabled() && $user['email'] !== '')
+					{
+						$result = wy_send_verify_mail($user);
+						$mail_sent = ($result === TRUE);
+						if(!$mail_sent) error_log('[auth] verify mail failed: ' . $result . ' (uid=' . $uid . ')');
+					}
+				}
 			}
 		}
 	}

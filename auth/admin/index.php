@@ -56,7 +56,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 		if($target && $target['uid'] != $admin_user['uid'])
 		{
 			$new_status = intval($target['status']) === 1 ? 0 : 1;
-			$stmt = wy_db()->prepare('UPDATE users SET status = ?, fails = 0, lock_until = 0 WHERE uid = ?');
+			$sql = $new_status === 0
+				? 'UPDATE users SET status = ?, token_version = token_version + 1, fails = 0, lock_until = 0 WHERE uid = ?'
+				: 'UPDATE users SET status = ?, fails = 0, lock_until = 0 WHERE uid = ?';
+			$stmt = wy_db()->prepare($sql);
 			$stmt->execute(array($new_status, $uid));
 			wy_audit('auth', $admin_user['uid'], $new_status === 1 ? 'admin_user_enable' : 'admin_user_disable');
 			$notice = '用户状态已更新';
@@ -70,17 +73,20 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	{
 		$newpw = (string)(isset($_POST['newpassword']) ? $_POST['newpassword'] : '');
 		$pw_target = wy_find_user_by_uid($uid);
-		$pw_err = wy_password_policy_error($newpw, $pw_target ? (string)$pw_target['username'] : '');
-		if($pw_err !== '')
+		if(!$pw_target)
+		{
+			$error = '用户不存在';
+		}
+		elseif(($pw_err = wy_password_policy_error($newpw, (string)$pw_target['username'])) !== '')
 		{
 			$error = $pw_err;
 		}
 		else
 		{
-			$stmt = wy_db()->prepare('UPDATE users SET password = ?, fails = 0, lock_until = 0 WHERE uid = ?');
+			$stmt = wy_db()->prepare('UPDATE users SET password = ?, token_version = token_version + 1, bbs_password = NULL, bbs_salt = NULL, reset_token = NULL, reset_expire = 0, fails = 0, lock_until = 0 WHERE uid = ?');
 			$stmt->execute(array(wy_password_hash(md5($newpw)), $uid));
 			wy_audit('auth', $admin_user['uid'], 'admin_password_reset');
-			$notice = '密码已重置';
+			$notice = '密码已重置（旧票据与找回链接已立即失效）';
 		}
 	}
 	elseif($action === 'verify' && $uid > 0)
@@ -110,7 +116,7 @@ admin_header('用户管理');
 			<div class="col-md-2"><label class="form-label small">用户名</label><input class="form-control form-control-sm" name="username" required></div>
 			<div class="col-md-2"><label class="form-label small">邮箱（可空）</label><input class="form-control form-control-sm" name="email" type="email"></div>
 			<div class="col-md-2"><label class="form-label small">姓名（可空）</label><input class="form-control form-control-sm" name="realname"></div>
-			<div class="col-md-2"><label class="form-label small">初始密码</label><input class="form-control form-control-sm" name="password" required minlength="6"></div>
+			<div class="col-md-2"><label class="form-label small">初始密码</label><input class="form-control form-control-sm" name="password" required minlength="8"></div>
 			<div class="col-md-3">
 				<label class="form-label small">加入组（可多选）</label>
 				<div class="d-flex flex-wrap gap-2">

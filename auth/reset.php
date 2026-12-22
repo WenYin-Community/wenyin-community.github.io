@@ -2,17 +2,23 @@
 // wenyinos 认证中心 · 重置密码（凭邮件链接中的一次性 token）
 require __DIR__ . '/core.php';
 require __DIR__ . '/page.php';
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
 wy_session_start();
 
 $error = '';
 $done = FALSE;
-$token = isset($_REQUEST['token']) ? trim((string)$_REQUEST['token']) : '';
+$token = $_SERVER['REQUEST_METHOD'] === 'POST'
+	? (isset($_POST['token']) ? trim((string)$_POST['token']) : '')
+	: (isset($_GET['token']) ? trim((string)$_GET['token']) : '');
+$tokenHash = ($token !== '' && preg_match('/^[a-f0-9]{64}$/', $token)) ? hash('sha256', $token) : '';
 $user = FALSE;
 
-if($token !== '' && preg_match('/^[a-f0-9]{64}$/', $token))
+if($tokenHash !== '')
 {
-	$stmt = wy_db()->prepare('SELECT * FROM users WHERE reset_token = ? AND reset_expire > ? LIMIT 1');
-	$stmt->execute(array($token, time()));
+	$stmt = wy_db()->prepare('SELECT * FROM users WHERE reset_token = ? AND reset_expire > ? AND status = 1 LIMIT 1');
+	$stmt->execute(array($tokenHash, time()));
 	$user = $stmt->fetch();
 }
 
@@ -39,10 +45,18 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	}
 	else
 	{
-		$stmt = wy_db()->prepare('UPDATE users SET password = ?, reset_token = NULL, reset_expire = 0, fails = 0, lock_until = 0, verified = 1 WHERE uid = ?');
-		$stmt->execute(array(wy_password_hash(md5($password)), $user['uid']));
-		wy_audit('auth', $user['uid'], 'reset_ok');
-		$done = TRUE;
+		$setVerified = wy_smtp_verify_enabled() ? ', verified = 1' : '';
+		$stmt = wy_db()->prepare('UPDATE users SET password = ?, token_version = token_version + 1, bbs_password = NULL, bbs_salt = NULL, reset_token = NULL, reset_expire = 0, fails = 0, lock_until = 0' . $setVerified . ' WHERE uid = ? AND reset_token = ? AND reset_expire > ? AND status = 1');
+		$stmt->execute(array(wy_password_hash(md5($password)), $user['uid'], $tokenHash, time()));
+		if($stmt->rowCount() === 1)
+		{
+			wy_audit('auth', $user['uid'], 'reset_ok');
+			$done = TRUE;
+		}
+		else
+		{
+			$error = '链接已使用或已过期，请重新发起找回密码';
+		}
 	}
 }
 

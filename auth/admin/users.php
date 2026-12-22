@@ -13,26 +13,63 @@ if(!$target)
 }
 
 $notice = '';
+$error = '';
 if($_SERVER['REQUEST_METHOD'] === 'POST')
 {
 	admin_csrf_check();
-	$group_ids = isset($_POST['groups']) && is_array($_POST['groups']) ? array_map('intval', $_POST['groups']) : array();
+	$group_ids = isset($_POST['groups']) && is_array($_POST['groups']) ? array_values(array_unique(array_filter(array_map('intval', $_POST['groups'])))) : array();
 
-	$stmt = wy_db()->prepare('DELETE FROM user_group WHERE uid = ?');
-	$stmt->execute(array($uid));
-	foreach($group_ids as $gid)
+	$superStmt = wy_db()->prepare('SELECT id FROM groups WHERE name = ? LIMIT 1');
+	$superStmt->execute(array(wy_config('super_group')));
+	$superRow = $superStmt->fetch();
+	$superGid = $superRow ? intval($superRow['id']) : 0;
+
+	$removingSuper = ($superGid > 0 && wy_is_super($uid) && !in_array($superGid, $group_ids, TRUE));
+	if($removingSuper && $uid == $admin_user['uid'])
 	{
-		$stmt = wy_db()->prepare('INSERT IGNORE INTO user_group (uid, group_id) VALUES (?, ?)');
-		$stmt->execute(array($uid, $gid));
+		$error = '禁止移除自己的超级管理组，以防后台锁死';
 	}
-	wy_rebuild_user_apps($uid);
-	wy_audit('auth', $admin_user['uid'], 'admin_group_assign');
-	$notice = '组分配已保存（站点准入已同步展开）';
-
-	// 若改的是自己的组，防呆：仍要求保留超管组才可继续用后台
-	if($uid == $admin_user['uid'] && !wy_is_super($uid))
+	elseif($removingSuper)
 	{
-		$notice = '注意：你已移除自己的超级管理组，将无法再进入后台';
+		$cntStmt = wy_db()->prepare('SELECT COUNT(DISTINCT ug.uid) AS n FROM user_group ug JOIN users u ON u.uid = ug.uid WHERE ug.group_id = ? AND u.status = 1 AND ug.uid != ?');
+		$cntStmt->execute(array($superGid, $uid));
+		if(intval($cntStmt->fetch()['n']) <= 0)
+		{
+			$error = '禁止移除系统最后一个有效超级管理员';
+		}
+	}
+
+	if($error === '')
+	{
+		$validGids = array();
+		if(!empty($group_ids))
+		{
+			$in = implode(',', array_fill(0, count($group_ids), '?'));
+			$vStmt = wy_db()->prepare("SELECT id FROM groups WHERE id IN ($in)");
+			$vStmt->execute($group_ids);
+			foreach($vStmt->fetchAll() as $vr) $validGids[] = intval($vr['id']);
+		}
+
+		$pdo = wy_db();
+		$pdo->beginTransaction();
+		try {
+			$stmt = $pdo->prepare('DELETE FROM user_group WHERE uid = ?');
+			$stmt->execute(array($uid));
+			foreach($validGids as $gid)
+			{
+				$stmt = $pdo->prepare('INSERT IGNORE INTO user_group (uid, group_id) VALUES (?, ?)');
+				$stmt->execute(array($uid, $gid));
+			}
+			wy_rebuild_user_apps($uid);
+			$stmt = $pdo->prepare('UPDATE users SET token_version = token_version + 1 WHERE uid = ?');
+			$stmt->execute(array($uid));
+			wy_audit('auth', $admin_user['uid'], 'admin_group_assign');
+			$pdo->commit();
+			$notice = '组分配已保存（站点准入已同步展开，旧票据已失效）';
+		} catch(Throwable $e) {
+			if($pdo->inTransaction()) $pdo->rollBack();
+			$error = '保存失败，请重试';
+		}
 	}
 }
 

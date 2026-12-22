@@ -1,19 +1,28 @@
 <?php
 // wenyinos 认证中心 · 后台：应用密钥管理
 require __DIR__ . '/_layout.php';
+header('Cache-Control: no-store');
 
 $notice = '';
+$rotated_app = '';
+$rotated_secret = '';
 if($_SERVER['REQUEST_METHOD'] === 'POST')
 {
 	admin_csrf_check();
-	if((string)$_POST['action'] === 'rotate')
+	$act = isset($_POST['action']) ? (string)$_POST['action'] : '';
+	if($act === 'rotate')
 	{
-		$app_id = trim((string)$_POST['app_id']);
+		$app_id = isset($_POST['app_id']) ? trim((string)$_POST['app_id']) : '';
 		$new_secret = wy_rand_hex(64);
 		$stmt = wy_db()->prepare('UPDATE apps SET secret = ? WHERE app_id = ?');
 		$stmt->execute(array($new_secret, $app_id));
-		wy_audit('auth', $admin_user['uid'], 'admin_app_rotate');
-		$notice = '应用 ' . $app_id . ' 密钥已轮换——务必同步更新分站配置，否则该站 API 全部失败';
+		if($stmt->rowCount() > 0)
+		{
+			$rotated_app = $app_id;
+			$rotated_secret = $new_secret;
+			wy_audit('auth', $admin_user['uid'], 'admin_app_rotate');
+			$notice = '应用 ' . $app_id . ' 密钥已轮换（下方仅本次展示一次），务必同步更新分站配置';
+		}
 	}
 }
 
@@ -25,10 +34,15 @@ admin_header('应用密钥');
 <?php if($notice): ?><div class="alert alert-warning py-2"><?php echo wy_h($notice); ?></div><?php endif; ?>
 
 <div class="alert alert-light border small mb-4">
-	密钥用于分站调用 API 的 HMAC 签名。轮换后需同步更新 BBS 插件配置（xn_sso）与禅道扩展配置（wyauth.php）。
+	密钥用于分站调用 API 的 HMAC 签名。列表默认脱敏显示，仅在轮换后本次响应展示新密钥。
 </div>
 
-<?php foreach($apps as $app): ?>
+<?php foreach($apps as $app):
+	$sec = (string)$app['secret'];
+	$displaySec = ($rotated_app === $app['app_id'] && $rotated_secret !== '')
+		? $rotated_secret
+		: (strlen($sec) > 10 ? substr($sec, 0, 6) . str_repeat('•', 16) . substr($sec, -4) : '••••••');
+?>
 <div class="card mb-3">
 	<div class="card-body">
 		<div class="d-flex justify-content-between align-items-center mb-2">
@@ -37,7 +51,7 @@ admin_header('应用密钥');
 		</div>
 		<div class="input-group input-group-sm mb-3">
 			<span class="input-group-text">secret</span>
-			<input type="text" class="form-control font-monospace" value="<?php echo wy_h($app['secret']); ?>" readonly>
+			<input type="text" class="form-control font-monospace" value="<?php echo wy_h($displaySec); ?>" readonly>
 		</div>
 		<form method="post" onsubmit="return confirm('确认轮换密钥？分站需同步更新配置。');">
 			<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">

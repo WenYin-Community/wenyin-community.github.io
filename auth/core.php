@@ -90,27 +90,55 @@ function wy_app_verify($app_id, $action, $raw_body, $timestamp, $nonce, $sign)
 
 function wy_nonce_cleanup()
 {
-	if(mt_rand(1, 10) === 1)
+	if(mt_rand(1, 50) === 1)
 	{
-		wy_db()->exec('DELETE FROM nonces WHERE expire < ' . time());
-		wy_db()->exec('DELETE FROM revoked WHERE expire < ' . time());
-		wy_db()->exec('DELETE FROM audit_log WHERE date < ' . (time() - 86400 * 30));
+		try {
+			$now = time();
+			wy_db()->exec('DELETE FROM nonces WHERE expire < ' . $now . ' LIMIT 1000');
+			wy_db()->exec('DELETE FROM revoked WHERE expire < ' . $now . ' LIMIT 1000');
+			wy_db()->exec('DELETE FROM audit_log WHERE date < ' . ($now - 86400 * 30) . ' LIMIT 1000');
+		} catch(Throwable $e) {
+			error_log('[wyauth] cleanup failed: ' . $e->getMessage());
+		}
 	}
 }
 
 // ---------------- 票据（wy_auth） ----------------
 
-function wy_ticket_make($uid, $username)
+function wy_ticket_key()
+{
+	$key = (string)wy_config('ticket_key');
+	if(strlen($key) < 32 || $key === 'change-me-64-hex')
+	{
+		error_log('[wyauth] WY_TICKET_KEY is missing or insecure (<32 bytes or placeholder).');
+		http_response_code(500);
+		header('Cache-Control: no-store');
+		if(defined('WY_API_MODE') && WY_API_MODE)
+		{
+			header('Content-Type: application/json; charset=utf-8');
+			echo json_encode(array('code' => 5000, 'message' => '服务密钥未正确配置'));
+		}
+		else
+		{
+			echo '认证服务配置错误：请联系管理员配置有效的 WY_TICKET_KEY';
+		}
+		exit;
+	}
+	return $key;
+}
+
+function wy_ticket_make($uid, $username, $token_version = 1)
 {
 	$expire = time() + intval(wy_config('ticket_ttl'));
 	$jti = wy_rand_hex(16);
-	$payload = $uid . '|' . $username . '|' . $expire . '|' . $jti;
-	$sig = hash_hmac('sha256', $payload, wy_config('ticket_key'));
+	$ver = max(1, intval($token_version));
+	$payload = $uid . '|' . $username . '|' . $expire . '|' . $jti . '|' . $ver;
+	$sig = hash_hmac('sha256', $payload, wy_ticket_key());
 	return rtrim(strtr(base64_encode($payload), '+/', '-_'), '=') . '.' . $sig;
 }
 
-// 返回 array(uid, username, expire, jti) 或 false
-function wy_ticket_parse($ticket)
+// 仅验签+解码（兼容 4 段旧票据与 5 段新票据），供撤销/登出与 wy_ticket_parse 复用
+function wy_ticket_decode_raw($ticket)
 {
 	$ticket = (string)$ticket;
 	$pos = strrpos($ticket, '.');
@@ -119,13 +147,41 @@ function wy_ticket_parse($ticket)
 	$sig = substr($ticket, $pos + 1);
 	$payload = base64_decode(strtr($b64, '-_', '+/'), true);
 	if($payload === false) return false;
-	if(!hash_equals(hash_hmac('sha256', $payload, wy_config('ticket_key')), $sig)) return false;
+	if(!hash_equals(hash_hmac('sha256', $payload, wy_ticket_key()), $sig)) return false;
 	$arr = explode('|', $payload);
-	if(count($arr) !== 4) return false;
-	list($uid, $username, $expire, $jti) = $arr;
-	if(intval($expire) < time()) return false;
-	if(wy_ticket_is_revoked($jti)) return false;
-	return array('uid' => intval($uid), 'username' => $username, 'expire' => intval($expire), 'jti' => $jti);
+	if(count($arr) === 5)
+	{
+		return array(
+			'uid'      => intval($arr[0]),
+			'username' => $arr[1],
+			'expire'   => intval($arr[2]),
+			'jti'      => $arr[3],
+			'ver'      => intval($arr[4]),
+			'parts'    => 5,
+		);
+	}
+	if(count($arr) === 4)
+	{
+		return array(
+			'uid'      => intval($arr[0]),
+			'username' => $arr[1],
+			'expire'   => intval($arr[2]),
+			'jti'      => $arr[3],
+			'ver'      => 1,
+			'parts'    => 4,
+		);
+	}
+	return false;
+}
+
+// 返回 array(uid, username, expire, jti, ver) 或 false
+function wy_ticket_parse($ticket)
+{
+	$info = wy_ticket_decode_raw($ticket);
+	if(!$info || $info['parts'] !== 5) return false;
+	if($info['expire'] < time()) return false;
+	if(wy_ticket_is_revoked($info['jti'])) return false;
+	return $info;
 }
 
 function wy_ticket_revoke($jti, $expire)
@@ -291,10 +347,10 @@ function wy_login_success($user, $app_id)
 	wy_audit($app_id, $user['uid'], 'verify_ok');
 }
 
-// 同 IP 失败限速（借用 audit_log 计数）
+// 同 IP 失败限速（借用 audit_log 计数，含不存在账号 login_fail）
 function wy_ip_fail_exceeded()
 {
-	$stmt = wy_db()->prepare('SELECT COUNT(*) AS n FROM audit_log WHERE action IN (\'verify_fail\') AND ip = ? AND date > ?');
+	$stmt = wy_db()->prepare('SELECT COUNT(*) AS n FROM audit_log WHERE action IN (\'verify_fail\', \'login_fail\') AND ip = ? AND date > ?');
 	$stmt->execute(array(wy_client_ip(), time() - intval(wy_config('ip_fail_window'))));
 	$row = $stmt->fetch();
 	return intval($row['n']) >= intval(wy_config('ip_fail_limit'));
@@ -363,6 +419,8 @@ function wy_current_user()
 	if(!$info) { $user = false; return false; }
 	$u = wy_find_user_by_uid($info['uid']);
 	if(!$u || intval($u['status']) !== 1) { $user = false; return false; }
+	if(isset($u['token_version']) && intval($u['token_version']) !== intval($info['ver'])) { $user = false; return false; }
+	if(wy_verify_blocked($u) !== '') { $user = false; return false; }
 	$user = $u;
 	return $user;
 }
@@ -388,7 +446,7 @@ function wy_require_admin()
 
 // ---------------- 系统设置（settings 表，后台维护） ----------------
 
-function wy_setting($key, $default = '')
+function wy_settings_store($key = NULL, $value = NULL, $write = FALSE)
 {
 	static $cache = NULL;
 	if($cache === NULL)
@@ -399,13 +457,26 @@ function wy_setting($key, $default = '')
 			$cache[$row['skey']] = $row['svalue'];
 		}
 	}
+	if($write && $key !== NULL)
+	{
+		$cache[$key] = (string)$value;
+		return $cache[$key];
+	}
+	return $cache;
+}
+
+function wy_setting($key, $default = '')
+{
+	$cache = wy_settings_store();
 	return array_key_exists($key, $cache) ? $cache[$key] : $default;
 }
 
 function wy_setting_set($key, $value)
 {
 	$stmt = wy_db()->prepare('REPLACE INTO settings (skey, svalue) VALUES (?, ?)');
-	return $stmt->execute(array($key, (string)$value));
+	$ok = $stmt->execute(array($key, (string)$value));
+	if($ok) wy_settings_store($key, (string)$value, TRUE);
+	return $ok;
 }
 
 // ---------------- 登录来源识别（从分站跳转而来时用于提示回跳） ----------------
@@ -431,17 +502,28 @@ function wy_guess_referer_site()
 	return NULL;
 }
 
-// ---------------- base_url（邮件链接等绝对地址；WY_BASE_URL 配置优先） ----------------
+// ---------------- base_url（邮件链接等绝对地址；WY_BASE_URL 配置优先，防 Host 头投毒） ----------------
 function wy_base_url()
 {
 	static $base = NULL;
 	if($base === NULL)
 	{
-		$base = rtrim((string)wy_env('WY_BASE_URL', ''), '/');
-		if($base === '')
+		$configured = rtrim((string)wy_env('WY_BASE_URL', ''), '/');
+		if($configured !== '' && preg_match('#^https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/.*)?$#', $configured))
+		{
+			$base = $configured;
+		}
+		else
 		{
 			$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-			$host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
+			$host = isset($_SERVER['SERVER_NAME']) ? trim((string)$_SERVER['SERVER_NAME']) : 'localhost';
+			if(!preg_match('/^[A-Za-z0-9.\-]+(:\d{1,5})?$/', $host)) $host = 'localhost';
+			$cookieDomain = ltrim(strtolower((string)wy_config('cookie_domain')), '.');
+			$hostOnly = strtolower(preg_replace('/:\d+$/', '', $host));
+			if($cookieDomain !== '' && $hostOnly !== 'localhost' && $hostOnly !== $cookieDomain && substr($hostOnly, -strlen('.' . $cookieDomain)) !== '.' . $cookieDomain)
+			{
+				$host = $cookieDomain;
+			}
 			$dir = str_replace('\\', '/', dirname(isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '/auth/index.php'));
 			$dir = preg_replace('#/admin$#', '', $dir);
 			$base = $scheme . '://' . $host . rtrim($dir, '/');
@@ -460,12 +542,22 @@ function wy_smtp_send($to, $subject, $html)
 	$pass = (string)wy_setting('smtp_pass', '');
 	$secure = wy_setting('smtp_secure', 'ssl');
 	$from = trim(wy_setting('smtp_from', $user));
-	$from_name = trim(wy_setting('smtp_from_name', '玟茵开源社区'));
+	$from_name = str_replace(array("\r", "\n"), '', trim(wy_setting('smtp_from_name', '玟茵开源社区')));
+	$subject = str_replace(array("\r", "\n"), '', (string)$subject);
 	if($host === '' || $from === '') return 'SMTP 未配置';
+	if(preg_match('/[\r\n]/', $host) || $port < 1 || $port > 65535) return 'SMTP 主机或端口配置无效';
+	if(!is_email_format($from)) return '发件邮箱格式错误';
 	if(!is_email_format($to)) return '收件邮箱格式错误';
 
-	$prefix = $secure === 'ssl' ? 'ssl://' : '';
-	$fp = @fsockopen($prefix . $host, $port, $errno, $errstr, 10);
+	$prefix = $secure === 'ssl' ? 'ssl://' : 'tcp://';
+	$ctx = stream_context_create(array(
+		'ssl' => array(
+			'verify_peer'      => TRUE,
+			'verify_peer_name' => TRUE,
+			'allow_self_signed' => FALSE,
+		),
+	));
+	$fp = @stream_socket_client($prefix . $host . ':' . $port, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
 	if(!$fp) return 'SMTP 连接失败: ' . $errstr;
 	stream_set_timeout($fp, 10);
 
@@ -483,15 +575,21 @@ function wy_smtp_send($to, $subject, $html)
 	$r = $read();
 	if(strpos($r, '220') !== 0) { fclose($fp); return 'SMTP 握手失败'; }
 
-	$ehlo = 'EHLO ' . (isset($_SERVER['SERVER_NAME']) && $_SERVER['SERVER_NAME'] !== '' ? $_SERVER['SERVER_NAME'] : 'localhost');
+	$srv = isset($_SERVER['SERVER_NAME']) ? preg_replace('/[^A-Za-z0-9.\-]/', '', (string)$_SERVER['SERVER_NAME']) : 'localhost';
+	if($srv === '') $srv = 'localhost';
+	$ehlo = 'EHLO ' . $srv;
 	$write($ehlo); $r = $read();
+	if(strpos($r, '250') !== 0) { fclose($fp); return 'SMTP EHLO 失败'; }
 
 	if($secure === 'tls')
 	{
 		$write('STARTTLS'); $r = $read();
 		if(strpos($r, '220') !== 0) { fclose($fp); return 'SMTP STARTTLS 不被支持'; }
-		if(!stream_socket_enable_crypto($fp, TRUE, STREAM_CRYPTO_METHOD_TLS_CLIENT)) { fclose($fp); return 'TLS 加密协商失败'; }
+		$crypto = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+		if(defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) $crypto |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+		if(!stream_socket_enable_crypto($fp, TRUE, $crypto)) { fclose($fp); return 'TLS 加密协商失败'; }
 		$write($ehlo); $r = $read();
+		if(strpos($r, '250') !== 0) { fclose($fp); return 'SMTP STARTTLS 后 EHLO 失败'; }
 	}
 
 	if($user !== '')
@@ -499,6 +597,7 @@ function wy_smtp_send($to, $subject, $html)
 		$write('AUTH LOGIN'); $r = $read();
 		if(strpos($r, '334') !== 0) { fclose($fp); return 'SMTP 不支持 AUTH LOGIN'; }
 		$write(base64_encode($user)); $r = $read();
+		if(strpos($r, '334') !== 0) { fclose($fp); return 'SMTP 认证用户名被拒'; }
 		$write(base64_encode($pass)); $r = $read();
 		if(strpos($r, '235') !== 0) { fclose($fp); return 'SMTP 认证失败（请检查账号密码）'; }
 	}
@@ -517,6 +616,7 @@ function wy_smtp_send($to, $subject, $html)
 		. "Content-Type: text/html; charset=UTF-8\r\n"
 		. 'Date: ' . date('r') . "\r\n";
 	$body = str_replace(array("\r\n", "\r"), "\n", $html);
+	if(isset($body[0]) && $body[0] === '.') $body = '.' . $body;
 	$body = str_replace("\n.", "\n..", $body);
 	$body = str_replace("\n", "\r\n", $body);
 	fwrite($fp, $headers . "\r\n" . $body . "\r\n.\r\n");
@@ -646,19 +746,30 @@ function wy_http_post($url, $data, $timeout = 5)
 		curl_setopt($ch, CURLOPT_POST, TRUE);
 		curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, TRUE);
+		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, FALSE);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, TRUE);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
 		curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
 		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $timeout);
 		$resp = curl_exec($ch);
 		$errno = curl_errno($ch);
 		return ($errno === 0 && $resp !== FALSE) ? $resp : NULL;
 	}
-	$ctx = stream_context_create(array('http' => array(
-		'method' => 'POST',
-		'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
-		'content' => $body,
-		'timeout' => $timeout,
-		'ignore_errors' => TRUE,
-	)));
+	$ctx = stream_context_create(array(
+		'http' => array(
+			'method' => 'POST',
+			'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
+			'content' => $body,
+			'timeout' => $timeout,
+			'follow_location' => 0,
+			'ignore_errors' => TRUE,
+		),
+		'ssl' => array(
+			'verify_peer' => TRUE,
+			'verify_peer_name' => TRUE,
+		),
+	));
 	$resp = @file_get_contents($url, FALSE, $ctx);
 	return $resp === FALSE ? NULL : $resp;
 }
@@ -676,7 +787,7 @@ function wy_send_verify_mail(&$user)
 {
 	$token = wy_rand_hex(64);
 	$stmt = wy_db()->prepare('UPDATE users SET reset_token = ?, reset_expire = ? WHERE uid = ?');
-	$stmt->execute(array('verify:' . $token, time() + 86400, $user['uid']));
+	$stmt->execute(array('verify:' . hash('sha256', $token), time() + 86400, $user['uid']));
 
 	$link = wy_base_url() . '/verify.php?token=' . rawurlencode($token);
 	return wy_smtp_send($user['email'], '【玟茵开源社区】验证您的注册邮箱', wy_verify_mail_html($user['username'], $link));
@@ -737,11 +848,16 @@ function wy_code_mail_html($code, $purpose = '安全验证')
 function wy_email_code_allowed($uid)
 {
 	$uid = intval($uid);
+	$since = time() - 600;
 	$stmt = wy_db()->prepare('SELECT COUNT(*) AS n FROM audit_log WHERE action = \'email_code\' AND uid = ? AND date > ?');
-	$stmt->execute(array($uid, time() - 600));
+	$stmt->execute(array($uid, $since));
 	if(intval($stmt->fetch()['n']) >= 5) return FALSE;
 
+	$stmt = wy_db()->prepare('SELECT COUNT(*) AS n FROM audit_log WHERE action = \'email_code\' AND ip = ? AND date > ?');
+	$stmt->execute(array(wy_client_ip(), $since));
+	if(intval($stmt->fetch()['n']) >= 10) return FALSE;
+
 	$stmt = wy_db()->prepare('SELECT COUNT(*) AS n FROM audit_log WHERE action = \'email_code\' AND date > ?');
-	$stmt->execute(array(time() - 600));
+	$stmt->execute(array($since));
 	return intval($stmt->fetch()['n']) < 50;
 }

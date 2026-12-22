@@ -23,10 +23,10 @@ convert assets/img/wenyin-logo.png -resize 180x180 assets/img/favicon/apple-touc
 ## Architecture
 
 - **index.html** - Single-page site with all content
-- **404.html** - Custom error page
+- **404.html** - Custom error page (fully self-hosted local assets, no external CDN)
 - **assets/css/style.css** - Custom styles; CSS variables defined in `:root`
 - **assets/js/main.js** - Language switching, scroll effects, animations
-- **auth/** - Unified authentication center (PHP 8 + MySQL): login/register/profile/admin pages, `api.php` HMAC-signed endpoints (`verify` / `ticket` / `password` / `migrate` / `revoke`), secrets read from `auth/.env` (not in repo)
+- **auth/** - Unified authentication center (PHP 8 + MySQL): login/register/profile/admin pages, `api.php` HMAC-signed endpoints (`verify` / `ticket` / `password` / `migrate` / `revoke`), 5-part `token_version`-backed tickets, mandatory `WY_TICKET_KEY` (≥32B), `reset_token` SHA-256 hashing, per-app API rate limiting, secrets read from `auth/.env` (not in repo)
 
 ## Bilingual System
 

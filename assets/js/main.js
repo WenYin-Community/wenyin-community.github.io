@@ -8,13 +8,14 @@ document.addEventListener('DOMContentLoaded', function() {
     // ======================== Navbar scroll effect ========================
     const navbar = document.getElementById('navbar-main');
 
-    window.addEventListener('scroll', function() {
-        if (window.pageYOffset > 50) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
+    function updateNavbarState() {
+        if (navbar) {
+            navbar.classList.toggle('scrolled', window.pageYOffset > 50);
         }
-    });
+    }
+
+    updateNavbarState();
+    window.addEventListener('scroll', updateNavbarState, { passive: true });
 
     // ======================== Smooth scroll to anchors ========================
     document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
@@ -128,12 +129,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // 无任何逐像素 JS 循环，全程 GPU 加速
     var canvas = document.getElementById('inkCanvas');
     var heroSection = document.getElementById('hero');
-    if (canvas && heroSection) {
+    var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (canvas && heroSection && !prefersReducedMotion) {
         var canHover = window.matchMedia('(hover: hover)').matches;
         if (canHover) {
             var ctx = canvas.getContext('2d');
             if (ctx) {
-                var MASK_COLOR = 'rgb(90, 62, 142)';
                 var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
                 var BRUSH_BASE = 110;      // 笔刷基础半径 (CSS px)
                 var BRUSH_MIN = 16;        // 快速移动时最小半径
@@ -143,9 +144,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 var GROWTH_MS = 420;       // 墨迹生长时长
 
                 var w = 0, h = 0;
+                var maskFill = '#5a3e8e';
                 var animating = false;
                 var lastMoveTime = 0;
                 var lastX = null, lastY = null;
+
+                // 与 --gradient-hero (160deg) 协调的柔和紫色渐变遮罩
+                function createMaskFill(cw, ch) {
+                    var grad = ctx.createLinearGradient(0, 0, cw * 0.36, ch);
+                    grad.addColorStop(0, '#46297a');
+                    grad.addColorStop(0.5, '#633cb1');
+                    grad.addColorStop(1, '#7e54cb');
+                    return grad;
+                }
 
                 // --- 预渲染不规则墨迹笔刷精灵 (只计算一次) ---
                 var BRUSH_SZ = 256;
@@ -196,10 +207,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     brushes = [];
                     lastX = null;
                     lastY = null;
-                    // 重填遮罩底色
+                    // 重填渐变遮罩底色
+                    maskFill = createMaskFill(canvas.width, canvas.height);
                     ctx.globalCompositeOperation = 'source-over';
                     ctx.globalAlpha = 1;
-                    ctx.fillStyle = MASK_COLOR;
+                    ctx.fillStyle = maskFill;
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
                 }
                 resizeCanvas();
@@ -260,7 +272,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // 1. 恢复遮罩 (GPU 单次填充，代替逐像素 restore)
                     ctx.globalCompositeOperation = 'source-over';
                     ctx.globalAlpha = RESTORE_RATE;
-                    ctx.fillStyle = MASK_COLOR;
+                    ctx.fillStyle = maskFill;
                     ctx.fillRect(0, 0, cw, ch);
 
                     // 2. 凿开墨迹 (GPU 精灵绘制，代替逐像素 carve)
@@ -294,7 +306,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (!hasActive && now - lastMoveTime > 1600) {
                         ctx.globalCompositeOperation = 'source-over';
                         ctx.globalAlpha = 1;
-                        ctx.fillStyle = MASK_COLOR;
+                        ctx.fillStyle = maskFill;
                         ctx.fillRect(0, 0, cw, ch);
                         animating = false;
                         return;

@@ -192,6 +192,9 @@ $saved_msg = array(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>账号设置 · 玟茵开源社区</title>
+<script>
+(function(){try{var s=localStorage.getItem('wenyin-theme');var d=s==='dark'||(!s&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-bs-theme','dark');}}catch(e){}})();
+</script>
 <link rel="stylesheet" href="../assets/lib/bootstrap/bootstrap.min.css">
 <link rel="stylesheet" href="../assets/lib/font-awesome/css/all.min.css">
 <style>
@@ -218,15 +221,20 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 /* ── 右侧内容区 ──────────────── */
 .panel-side { flex: 1; background: #faf8ff; padding: 48px 24px; }
 .panel-box { width: min(560px, 100%); margin: 0 auto; }
+.box-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 28px; }
 .welcome { font-size: 14px; color: #8a81a3; margin-bottom: 8px; }
-.sys-name { font-size: 26px; font-weight: 700; color: #2d2640; margin: 0 0 28px; letter-spacing: 1px; }
+.sys-name { font-size: 26px; font-weight: 700; color: #2d2640; margin: 0; letter-spacing: 1px; }
+.btn-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(111, 66, 193, .32); background: rgba(111, 66, 193, .06); color: #6d4bb8; font-size: .95rem; cursor: pointer; transition: all .25s ease; }
+.btn-theme-toggle:hover { border-color: #6d4bb8; background: rgba(111, 66, 193, .14); color: #5c3da3; transform: translateY(-1px); }
+.btn-theme-toggle i { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.btn-theme-toggle:hover i { transform: rotate(-16deg) scale(1.06); }
 
 .card-block { background: #fff; border: 1px solid #eee8fa; border-radius: 14px; padding: 22px 24px; margin-bottom: 20px; box-shadow: 0 6px 20px rgba(109, 75, 184, .05); }
 .card-title { font-size: 14px; font-weight: 600; color: #2d2640; margin: 0 0 16px; display: flex; align-items: center; gap: 8px; }
 .card-title i { color: #6d4bb8; }
 .form-label { font-size: 13px; color: #5c5470; }
-.form-control { border-radius: 8px; padding: 9px 12px; border-color: #e3ddf0; }
-.form-control:focus { border-color: #6d4bb8; box-shadow: 0 0 0 3px rgba(109, 75, 184, .12); }
+.form-control, .form-select { border-radius: 8px; padding: 9px 12px; border-color: #e3ddf0; }
+.form-control:focus, .form-select:focus { border-color: #6d4bb8; box-shadow: 0 0 0 3px rgba(109, 75, 184, .12); }
 .btn-brand { background: #6d4bb8; border-color: #6d4bb8; color: #fff; border-radius: 8px; }
 .btn-brand:hover { background: #5c3da3; border-color: #5c3da3; color: #fff; }
 .field-hint { font-size: 12px; color: #b3aac9; margin-top: 5px; }
@@ -235,6 +243,27 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 .code-row .btn { flex: 0 0 auto; white-space: nowrap; }
 .panel-footer { margin-top: 30px; padding-top: 14px; border-top: 1px solid #eee8fa; text-align: center; font-size: 12px; color: #9a91b0; }
 .panel-footer a { color: #8a7ab8; text-decoration: none; }
+
+/* ── 日间 / 夜间主题（与主页共用 wenyin-theme）── */
+[data-theme="dark"] { color-scheme: dark; --bs-body-bg: #120d1d; --bs-body-color: #c9c0dc; --bs-emphasis-color: #f1ecf9; --bs-border-color: #30254a; --bs-secondary-bg: #201831; --bs-tertiary-bg: #1c152b; --bs-link-color: #a580f2; --bs-link-hover-color: #c4b0ff; }
+[data-theme="dark"] .panel-side { background: #120d1d; }
+[data-theme="dark"] .welcome { color: #9d90b8; }
+[data-theme="dark"] .sys-name { color: #f1ecf9; }
+[data-theme="dark"] .card-block { background: #1c152b; border-color: #30254a; box-shadow: 0 6px 20px rgba(0, 0, 0, .28); }
+[data-theme="dark"] .card-title { color: #f1ecf9; }
+[data-theme="dark"] .card-title i { color: #a580f2; }
+[data-theme="dark"] .form-label { color: #c9c0dc; }
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select { background: #181226; border-color: #30254a; color: #f1ecf9; }
+[data-theme="dark"] .form-control:focus,
+[data-theme="dark"] .form-select:focus { border-color: #a580f2; box-shadow: 0 0 0 3px rgba(165, 128, 242, .18); }
+[data-theme="dark"] .field-hint { color: #9d90b8; }
+[data-theme="dark"] .btn-brand { background: #7347c9; border-color: #7347c9; }
+[data-theme="dark"] .btn-brand:hover { background: #865cd6; border-color: #865cd6; }
+[data-theme="dark"] .panel-footer { border-top-color: #30254a; color: #9d90b8; }
+[data-theme="dark"] .panel-footer a { color: #c4b0ff; }
+[data-theme="dark"] .btn-theme-toggle { border-color: rgba(165, 128, 242, .36); background: rgba(165, 128, 242, .1); color: #ffd97d; }
+[data-theme="dark"] .btn-theme-toggle:hover { border-color: rgba(255, 217, 125, .65); background: rgba(255, 217, 125, .14); color: #ffe8a3; }
 
 @media (max-width: 900px) {
 	.brand-side { display: none; }
@@ -264,8 +293,15 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 	<!-- 右侧内容区 -->
 	<div class="panel-side">
 		<div class="panel-box">
-			<div class="welcome">安全设置</div>
-			<h2 class="sys-name">账号设置</h2>
+			<div class="box-head">
+				<div>
+					<div class="welcome">安全设置</div>
+					<h2 class="sys-name">账号设置</h2>
+				</div>
+				<button type="button" id="themeToggle" class="btn-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式" aria-pressed="false">
+					<i class="fas fa-moon" aria-hidden="true"></i>
+				</button>
+			</div>
 
 			<?php if($saved !== '' && isset($saved_msg[$saved])): ?>
 			<div class="alert alert-success py-2 small" style="border-radius:8px;"><i class="fas fa-check-circle"></i> <?php echo wy_h($saved_msg[$saved]); ?></div>
@@ -311,7 +347,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 						<div class="col-md-6">
 							<label class="form-label" for="gender">性别</label>
 							<?php $g = $error_card === 'basic' && isset($_POST['gender']) ? $_POST['gender'] : $user['gender']; ?>
-							<select class="form-select" id="gender" name="gender" style="border-radius:8px;padding:9px 12px;border-color:#e3ddf0;">
+							<select class="form-select" id="gender" name="gender" style="border-radius:8px;padding:9px 12px;">
 								<option value="u" <?php echo $g === 'u' ? 'selected' : ''; ?>>保密</option>
 								<option value="f" <?php echo $g === 'f' ? 'selected' : ''; ?>>女</option>
 								<option value="m" <?php echo $g === 'm' ? 'selected' : ''; ?>>男</option>
@@ -384,6 +420,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 
 </div>
 
+<script src="../assets/js/auth-theme.js"></script>
 <script>
 (function(){
 	var btn = document.getElementById('sendCodeBtn');

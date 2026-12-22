@@ -11,6 +11,9 @@ function wy_page_head($title, $box_welcome = '欢迎登录', $box_title = '统�
 <link rel="icon" type="image/x-icon" href="../assets/img/favicon/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
 <title><?php echo wy_h($title); ?> · 玟茵开源社区</title>
+<script>
+(function(){try{var s=localStorage.getItem('wenyin-theme');var d=s==='dark'||(!s&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-bs-theme','dark');}}catch(e){}})();
+</script>
 <link rel="stylesheet" href="../assets/lib/bootstrap/bootstrap.min.css">
 <link rel="stylesheet" href="../assets/lib/font-awesome/css/all.min.css">
 <style>
@@ -43,8 +46,13 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 /* ── 右侧表单区 ──────────────── */
 .login-side { flex: 1; display: flex; align-items: center; justify-content: center; background: #fff; padding: 24px; }
 .login-box { width: min(380px, 100%); padding-bottom: 40px; }
+.box-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 30px; }
 .welcome { font-size: 14px; color: #8a81a3; margin-bottom: 8px; }
-.sys-name { font-size: 28px; font-weight: 700; color: #2d2640; margin: 0 0 30px; letter-spacing: 1px; }
+.sys-name { font-size: 28px; font-weight: 700; color: #2d2640; margin: 0; letter-spacing: 1px; }
+.btn-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(111, 66, 193, .32); background: rgba(111, 66, 193, .06); color: #6d4bb8; font-size: .95rem; cursor: pointer; transition: all .25s ease; }
+.btn-theme-toggle:hover { border-color: #6d4bb8; background: rgba(111, 66, 193, .14); color: #5c3da3; transform: translateY(-1px); }
+.btn-theme-toggle i { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.btn-theme-toggle:hover i { transform: rotate(-16deg) scale(1.06); }
 .form-label { font-size: 13px; color: #5c5470; }
 .form-control { border-radius: 8px; padding: 9px 12px; border-color: #e3ddf0; }
 .form-control:focus { border-color: #6d4bb8; box-shadow: 0 0 0 3px rgba(109, 75, 184, .12); }
@@ -63,6 +71,28 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 .login-footer a { color: #8a7ab8; text-decoration: none; }
 .success-box { border: 1px solid #d9f0dd; background: #f2fbf4; color: #2e7d43; border-radius: 10px; padding: 18px 20px; font-size: 14px; line-height: 1.8; }
 .success-box a { color: #2e7d43; font-weight: 600; }
+
+/* ── 日间 / 夜间主题（与主页共用 wenyin-theme）── */
+[data-theme="dark"] { color-scheme: dark; --bs-body-bg: #120d1d; --bs-body-color: #c9c0dc; --bs-emphasis-color: #f1ecf9; --bs-border-color: #30254a; --bs-secondary-bg: #201831; --bs-tertiary-bg: #1c152b; --bs-link-color: #a580f2; --bs-link-hover-color: #c4b0ff; }
+[data-theme="dark"] .login-side { background: #120d1d; }
+[data-theme="dark"] .welcome { color: #9d90b8; }
+[data-theme="dark"] .sys-name { color: #f1ecf9; }
+[data-theme="dark"] .form-label { color: #c9c0dc; }
+[data-theme="dark"] .form-control { background: #1c152b; border-color: #30254a; color: #f1ecf9; }
+[data-theme="dark"] .form-control:focus { border-color: #a580f2; box-shadow: 0 0 0 3px rgba(165, 128, 242, .18); }
+[data-theme="dark"] .field-hint { color: #9d90b8; }
+[data-theme="dark"] .ref-notice { background: rgba(165, 128, 242, .12); border-color: #4a3a70; color: #d6c6ff; }
+[data-theme="dark"] .ref-notice b { color: #f1ecf9; }
+[data-theme="dark"] .ref-notice a { color: #c4b0ff; }
+[data-theme="dark"] .submit { background: #7347c9; border-color: #7347c9; }
+[data-theme="dark"] .submit:hover { background: #865cd6; border-color: #865cd6; }
+[data-theme="dark"] .link-row a { color: #a580f2; }
+[data-theme="dark"] .login-footer { border-top-color: #30254a; color: #9d90b8; }
+[data-theme="dark"] .login-footer a { color: #c4b0ff; }
+[data-theme="dark"] .success-box { background: #16281c; border-color: #28563a; color: #8fd0a3; }
+[data-theme="dark"] .success-box a { color: #8fd0a3; }
+[data-theme="dark"] .btn-theme-toggle { border-color: rgba(165, 128, 242, .36); background: rgba(165, 128, 242, .1); color: #ffd97d; }
+[data-theme="dark"] .btn-theme-toggle:hover { border-color: rgba(255, 217, 125, .65); background: rgba(255, 217, 125, .14); color: #ffe8a3; }
 
 @media (max-width: 900px) {
 	.brand-side { display: none; }
@@ -93,8 +123,15 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 	<!-- 右侧表单区 -->
 	<div class="login-side">
 		<div class="login-box">
-			<div class="welcome"><?php echo wy_h($box_welcome); ?></div>
-			<h2 class="sys-name"><?php echo wy_h($box_title); ?></h2>
+			<div class="box-head">
+				<div>
+					<div class="welcome"><?php echo wy_h($box_welcome); ?></div>
+					<h2 class="sys-name"><?php echo wy_h($box_title); ?></h2>
+				</div>
+				<button type="button" id="themeToggle" class="btn-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式" aria-pressed="false">
+					<i class="fas fa-moon" aria-hidden="true"></i>
+				</button>
+			</div>
 <?php
 }
 
@@ -108,6 +145,7 @@ function wy_page_foot($footer_note = '账号开通 / 密码问题请联系社区
 	</div>
 
 </div>
+<script src="../assets/js/auth-theme.js"></script>
 </body>
 </html>
 <?php

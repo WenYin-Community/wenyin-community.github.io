@@ -322,7 +322,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 	.panel-side { padding: 40px 20px; }
 }
 </style>
-<link rel="stylesheet" href="../assets/auth-theme.css">
+<link rel="stylesheet" href="../assets/css/auth-theme.css">
 </head>
 <body>
 <div class="panel-page">

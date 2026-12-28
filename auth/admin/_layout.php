@@ -144,7 +144,7 @@ body { background: var(--admin-bg); font-family: -apple-system, "Segoe UI", "Not
 [data-theme="dark"] .btn-theme-toggle:hover { border-color: rgba(255, 217, 125, .65); background: rgba(255, 217, 125, .14); color: #ffe8a3; }
 @media (max-width: 991px) { .admin-page-head { align-items: flex-start; flex-direction: column; } .admin-nav { margin: 8px 0; } }
 </style>
-<link rel="stylesheet" href="../assets/auth-theme.css">
+<link rel="stylesheet" href="../../assets/css/auth-theme.css">
 </head>
 <body>
 <nav class="navbar admin-navbar sticky-top">

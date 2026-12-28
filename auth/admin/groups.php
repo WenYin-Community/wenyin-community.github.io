@@ -106,83 +106,167 @@ foreach(wy_db()->query('SELECT group_id, COUNT(*) AS n FROM user_group GROUP BY 
 admin_header('组管理');
 ?>
 
+<style>
+.group-card { border: 1px solid #e8e2f5; border-radius: 12px; }
+.group-card .card-header { background: #faf8ff; border-bottom: 1px solid #eee8fa; padding: 14px 18px; }
+.group-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.group-name { font-size: 16px; font-weight: 600; color: #2d2640; }
+.group-meta { font-size: 12px; color: #8a81a3; }
+.badge-g { background: #f0eafc; color: #6d4bb8; font-weight: 500; }
+.badge-soft { background: #f5f3f9; color: #6f6784; font-weight: 500; }
+.section-label { font-size: 12px; font-weight: 600; color: #6d4bb8; letter-spacing: .4px; margin-bottom: 8px; }
+.app-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-check { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #e3ddf0; border-radius: 8px; background: #fff; font-size: 13px; color: #5c5470; cursor: pointer; margin: 0; }
+.app-check:hover { border-color: #b7a5dd; background: #faf8ff; }
+.field-hint { font-size: 11px; color: #9a91b0; margin-top: 4px; }
+.group-footer { border-top: 1px solid #f0ebfa; margin-top: 16px; padding-top: 12px; }
+.new-group-card { border-style: dashed; }
+[data-theme="dark"] .group-card .card-header { background: #201831; border-color: #30254a; }
+[data-theme="dark"] .group-name { color: #f1ecf9; }
+[data-theme="dark"] .badge-soft { background: #241b36; color: #c9c0dc; }
+[data-theme="dark"] .app-check { background: #181226; border-color: #30254a; color: #c9c0dc; }
+[data-theme="dark"] .app-check:hover { border-color: #a580f2; background: #201831; }
+[data-theme="dark"] .group-footer { border-color: #30254a; }
+[data-theme="dark"] .field-hint { color: #9d90b8; }
+@media (max-width: 767px) { .group-card .card-header { padding: 12px 14px; } }
+</style>
+
 <?php if($notice): ?><div class="alert alert-success py-2"><?php echo wy_h($notice); ?></div><?php endif; ?>
 <?php if($error): ?><div class="alert alert-danger py-2"><?php echo wy_h($error); ?></div><?php endif; ?>
 
 <div class="alert alert-light border small mb-4">
-	说明：组的「站点」勾选决定成员可访问哪些站点；BBS gid / 禅道组为下发到两端分站的角色映射；排序值越小优先级越高（决定下发给 BBS 的 gid 归并结果，「超级管理」应为 1）。
+	站点勾选决定成员可访问哪些站点；BBS gid / 禅道组为下发到两端分站的角色映射；排序值越小优先级越高（「超级管理」应为 1）。
+</div>
+
+<div class="d-flex align-items-center justify-content-between mb-2">
+	<h6 class="mb-0">现有组 <span class="text-muted small">（<?php echo count($groups); ?>）</span></h6>
+	<span class="text-muted small">排序值越小优先级越高</span>
 </div>
 
 <?php foreach($groups as $g):
 	$apps_arr = $g['apps'] === '' ? array() : explode(',', $g['apps']);
+	$gid = intval($g['id']);
+	$member_count = isset($member_counts[$gid]) ? $member_counts[$gid] : 0;
+	$is_builtin = ($g['name'] === wy_config('super_group') || $gid === 4);
 ?>
-<div class="card mb-3">
+<div class="card group-card mb-3">
+	<div class="card-header d-flex flex-wrap align-items-center gap-2">
+		<div class="group-title">
+			<span class="group-name"><?php echo wy_h($g['name']); ?></span>
+			<span class="badge badge-g">ID <?php echo $gid; ?></span>
+			<span class="badge badge-soft">成员 <?php echo $member_count; ?> 人</span>
+			<span class="badge badge-soft">排序 <?php echo intval($g['sort']); ?></span>
+			<?php if($is_builtin): ?><span class="badge badge-soft">内置组</span><?php endif; ?>
+		</div>
+		<?php if($member_count === 0 && !$is_builtin): ?>
+		<form method="post" class="ms-auto" onsubmit="return confirm('确认删除该组？');">
+			<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+			<input type="hidden" name="action" value="delete">
+			<input type="hidden" name="id" value="<?php echo $gid; ?>">
+			<button class="btn btn-sm btn-outline-danger">删除</button>
+		</form>
+		<?php endif; ?>
+	</div>
 	<div class="card-body">
-		<form method="post" class="row g-2 align-items-end">
+		<form method="post">
 			<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 			<input type="hidden" name="action" value="save">
-			<input type="hidden" name="id" value="<?php echo intval($g['id']); ?>">
-			<div class="col-md-2">
-				<label class="form-label small">组名</label>
-				<input class="form-control form-control-sm" value="<?php echo wy_h($g['name']); ?>" disabled>
-			</div>
-			<div class="col-md-3">
-				<label class="form-label small">可访问站点</label>
-				<div class="d-flex gap-3">
-				<?php foreach($APPS as $app_id => $app_name): ?>
-					<div class="form-check form-check-inline me-0">
-						<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo wy_h($app_id); ?>" id="a<?php echo intval($g['id']) . wy_h($app_id); ?>" <?php echo in_array($app_id, $apps_arr, true) ? 'checked' : ''; ?>>
-						<label class="form-check-label small" for="a<?php echo intval($g['id']) . wy_h($app_id); ?>"><?php echo wy_h($app_name); ?></label>
+			<input type="hidden" name="id" value="<?php echo $gid; ?>">
+			<div class="row g-4">
+				<div class="col-lg-6">
+					<div class="section-label">站点准入</div>
+					<div class="app-grid">
+						<?php foreach($APPS as $app_id => $app_name): ?>
+						<label class="app-check" for="a<?php echo $gid . wy_h($app_id); ?>">
+							<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo wy_h($app_id); ?>" id="a<?php echo $gid . wy_h($app_id); ?>" <?php echo in_array($app_id, $apps_arr, true) ? 'checked' : ''; ?>>
+							<span><?php echo wy_h($app_name); ?></span>
+						</label>
+						<?php endforeach; ?>
 					</div>
-				<?php endforeach; ?>
+					<div class="field-hint">勾选后该组成员可访问对应站点，保存后自动重算成员准入。</div>
+				</div>
+				<div class="col-lg-6">
+					<div class="section-label">分站角色映射</div>
+					<div class="row g-2">
+						<div class="col-4">
+							<label class="form-label small mb-1">BBS gid</label>
+							<input class="form-control form-control-sm" name="bbs_gid" value="<?php echo intval($g['bbs_gid']); ?>">
+						</div>
+						<div class="col-4">
+							<label class="form-label small mb-1">禅道组</label>
+							<input class="form-control form-control-sm" name="zentao_group" value="<?php echo intval($g['zentao_group']); ?>">
+						</div>
+						<div class="col-4">
+							<label class="form-label small mb-1">排序</label>
+							<input class="form-control form-control-sm" name="sort" value="<?php echo intval($g['sort']); ?>">
+						</div>
+					</div>
+					<div class="mt-3">
+						<label class="form-label small mb-1">备注</label>
+						<input class="form-control form-control-sm" name="remark" value="<?php echo wy_h($g['remark']); ?>" placeholder="选填，用于说明该组用途">
+					</div>
 				</div>
 			</div>
-			<div class="col-md-1"><label class="form-label small">BBS gid</label><input class="form-control form-control-sm" name="bbs_gid" value="<?php echo intval($g['bbs_gid']); ?>"></div>
-			<div class="col-md-1"><label class="form-label small">禅道组</label><input class="form-control form-control-sm" name="zentao_group" value="<?php echo intval($g['zentao_group']); ?>"></div>
-			<div class="col-md-1"><label class="form-label small">排序</label><input class="form-control form-control-sm" name="sort" value="<?php echo intval($g['sort']); ?>"></div>
-			<div class="col-md-2"><label class="form-label small">备注</label><input class="form-control form-control-sm" name="remark" value="<?php echo wy_h($g['remark']); ?>"></div>
-			<div class="col-md-2 d-flex gap-1">
-				<button class="btn btn-sm btn-brand text-white flex-fill">保存</button>
+			<div class="group-footer d-flex align-items-center justify-content-between">
+				<span class="group-meta">组 ID <?php echo $gid; ?> · 成员 <?php echo $member_count; ?> 人</span>
+				<button class="btn btn-sm btn-brand text-white">保存修改</button>
 			</div>
 		</form>
-		<div class="d-flex justify-content-between align-items-center mt-2">
-			<span class="small text-muted">成员 <?php echo isset($member_counts[intval($g['id'])]) ? $member_counts[intval($g['id'])] : 0; ?> 人</span>
-			<?php if(empty($member_counts[intval($g['id'])]) && $g['name'] !== wy_config('super_group') && intval($g['id']) !== 4): ?>
-			<form method="post" class="d-inline" onsubmit="return confirm('确认删除该组？');">
-				<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
-				<input type="hidden" name="action" value="delete">
-				<input type="hidden" name="id" value="<?php echo intval($g['id']); ?>">
-				<button class="btn btn-sm btn-outline-danger">删除组</button>
-			</form>
-			<?php endif; ?>
-		</div>
 	</div>
 </div>
 <?php endforeach; ?>
 
-<div class="card">
+<div class="card group-card new-group-card mt-4">
+	<div class="card-header">
+		<div class="group-title">
+			<span class="group-name">新建组</span>
+			<span class="badge badge-soft">未保存</span>
+		</div>
+	</div>
 	<div class="card-body">
-		<h6 class="mb-3">新建组</h6>
-		<form method="post" class="row g-2 align-items-end">
+		<form method="post">
 			<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 			<input type="hidden" name="action" value="create">
-			<div class="col-md-2"><label class="form-label small">组名（英文）</label><input class="form-control form-control-sm" name="name" required></div>
-			<div class="col-md-3">
-				<label class="form-label small">可访问站点</label>
-				<div class="d-flex gap-3">
-				<?php foreach($APPS as $app_id => $app_name): ?>
-					<div class="form-check form-check-inline me-0">
-						<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo wy_h($app_id); ?>" id="new<?php echo wy_h($app_id); ?>">
-						<label class="form-check-label small" for="new<?php echo wy_h($app_id); ?>"><?php echo wy_h($app_name); ?></label>
+			<div class="row g-4">
+				<div class="col-lg-6">
+					<label class="form-label small" for="new_name">组名（英文）</label>
+					<input class="form-control form-control-sm" id="new_name" name="name" required placeholder="例如：ops">
+					<div class="field-hint">2-30 位小写字母 / 数字 / 下划线。</div>
+					<div class="section-label mt-3">站点准入</div>
+					<div class="app-grid">
+						<?php foreach($APPS as $app_id => $app_name): ?>
+						<label class="app-check" for="new<?php echo wy_h($app_id); ?>">
+							<input class="form-check-input" type="checkbox" name="apps[]" value="<?php echo wy_h($app_id); ?>" id="new<?php echo wy_h($app_id); ?>">
+							<span><?php echo wy_h($app_name); ?></span>
+						</label>
+						<?php endforeach; ?>
 					</div>
-				<?php endforeach; ?>
+				</div>
+				<div class="col-lg-6">
+					<div class="section-label">分站角色映射</div>
+					<div class="row g-2">
+						<div class="col-4">
+							<label class="form-label small mb-1">BBS gid</label>
+							<input class="form-control form-control-sm" name="bbs_gid" value="0">
+						</div>
+						<div class="col-4">
+							<label class="form-label small mb-1">禅道组</label>
+							<input class="form-control form-control-sm" name="zentao_group" value="0">
+						</div>
+						<div class="col-4">
+							<label class="form-label small mb-1">排序</label>
+							<input class="form-control form-control-sm" name="sort" value="50">
+						</div>
+					</div>
+					<div class="mt-3">
+						<label class="form-label small mb-1">备注</label>
+						<input class="form-control form-control-sm" name="remark" placeholder="选填">
+					</div>
 				</div>
 			</div>
-			<div class="col-md-1"><label class="form-label small">BBS gid</label><input class="form-control form-control-sm" name="bbs_gid" value="0"></div>
-			<div class="col-md-1"><label class="form-label small">禅道组</label><input class="form-control form-control-sm" name="zentao_group" value="0"></div>
-			<div class="col-md-1"><label class="form-label small">排序</label><input class="form-control form-control-sm" name="sort" value="50"></div>
-			<div class="col-md-2"><label class="form-label small">备注</label><input class="form-control form-control-sm" name="remark"></div>
-			<div class="col-md-2"><button class="btn btn-sm btn-brand text-white w-100">创建</button></div>
+			<div class="group-footer d-flex justify-content-end">
+				<button class="btn btn-sm btn-brand text-white">创建组</button>
+			</div>
 		</form>
 	</div>
 </div>

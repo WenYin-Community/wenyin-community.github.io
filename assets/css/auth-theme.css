@@ -184,6 +184,30 @@ body {
 .account-foot a:hover { color: var(--purple-primary); }
 [data-theme="dark"] .account-brand .brand-name, [data-theme="dark"] .account-title { color: var(--text-ink); }
 [data-theme="dark"] .account-brand .brand-en, [data-theme="dark"] .account-eyebrow, [data-theme="dark"] .account-subtitle { color: var(--text-muted-purple); }
+.profile-hero { position: relative; overflow: hidden; height: 100%; min-height: 330px; padding: 28px; border-radius: var(--radius-lg); color: #fff; background: var(--gradient-hero); box-shadow: var(--shadow-soft); }
+.profile-shell { max-width: 1000px; }
+.profile-shell .account-head { margin-bottom: 18px; }
+.profile-shell .profile-hero { height: auto; min-height: 0; padding: 24px; }
+.profile-shell .card-block { padding: 18px 20px; margin-bottom: 16px; }
+.profile-shell .card-title { margin-bottom: 12px; }
+.profile-shell .settings-nav { padding: 4px 16px 8px; }
+.profile-hero::before { content: ''; position: absolute; width: 340px; height: 340px; right: -120px; top: -130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.18), rgba(255,255,255,0) 70%); }
+.profile-hero-inner { position: relative; z-index: 1; }
+.profile-avatar { width: 66px; height: 66px; border-radius: 18px; display: grid; place-items: center; font-size: 28px; font-weight: 700; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.34); margin-bottom: 18px; }
+.profile-hero .profile-name { font-family: var(--font-display); font-size: 27px; font-weight: 600; margin: 0 0 4px; letter-spacing: .05em; }
+.profile-hero .profile-realname { font-size: 13px; color: rgba(255,255,255,.78); margin-bottom: 14px; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+.hero-tags span { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); }
+.hero-details { border-top: 1px solid rgba(255,255,255,.18); padding-top: 14px; font-size: 13px; }
+.hero-details div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.hero-details span:first-child { color: rgba(255,255,255,.68); }
+.hero-details span:last-child { color: #fff; text-align: right; word-break: break-all; }
+.settings-nav { padding: 8px 20px 10px; }
+.settings-nav a { display: block; padding: 9px 0; color: var(--text-body); text-decoration: none; border-bottom: 1px solid var(--border-soft); font-size: 13.5px; }
+.settings-nav a:last-child { border-bottom: 0; }
+.settings-nav a:hover { color: var(--purple-primary); }
+[data-theme="dark"] .settings-nav a { color: var(--text-body); border-bottom-color: var(--border-soft); }
+[data-theme="dark"] .settings-nav a:hover { color: var(--purple-deep); }
 @media (max-width: 900px) { .account-page { padding: 0 16px; } .account-head { align-items: flex-start; flex-direction: column; } }
 
 /* ── 后台组件（主页同款）── */

@@ -12,6 +12,10 @@ if(!$user)
 	exit;
 }
 
+$groups = wy_user_groups($user['uid']);
+$group_names = array();
+foreach($groups as $g) $group_names[] = $g['name'];
+
 $error = '';
 $error_card = '';
 
@@ -337,7 +341,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			<a class="btn btn-sm btn-outline-secondary" href="https://wenyinos.com">返回主站</a>
 		</div>
 	</header>
-	<main class="account-shell">
+	<main class="account-shell profile-shell">
 		<div class="account-head">
 			<div>
 				<div class="account-eyebrow">Account Settings</div>
@@ -359,8 +363,37 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			<div class="alert alert-danger py-2 small" style="border-radius:8px;"><?php echo wy_h($error); ?>（<?php echo $card_label; ?>）</div>
 			<?php endif; ?>
 
+			<div class="row g-3">
+				<div class="col-lg-4">
+					<section class="profile-hero">
+						<div class="profile-hero-inner">
+							<div class="profile-avatar"><?php echo wy_h(strtoupper(mb_substr($user['username'], 0, 1, 'UTF-8'))); ?></div>
+							<h2 class="profile-name"><?php echo wy_h($user['username']); ?></h2>
+							<?php if($user['realname']): ?><div class="profile-realname"><?php echo wy_h($user['realname']); ?></div><?php endif; ?>
+							<div class="hero-tags">
+								<?php foreach($group_names as $gn): ?><span><?php echo wy_h($gn); ?></span><?php endforeach; ?>
+							</div>
+							<div class="hero-details">
+								<div><span>账号 UID</span><span><?php echo intval($user['uid']); ?></span></div>
+								<?php if($user['email']): ?><div><span>邮箱</span><span><?php echo wy_h($user['email']); ?></span></div><?php endif; ?>
+								<div><span>账号状态</span><span>正常</span></div>
+							</div>
+						</div>
+					</section>
+					<div class="card-block mt-4">
+						<div class="card-title"><i class="fas fa-list"></i> 设置导航</div>
+						<div class="settings-nav">
+							<a href="#nickname">修改昵称</a>
+							<a href="#basic">基本资料</a>
+							<a href="#password">修改密码</a>
+							<a href="#email">修改邮箱</a>
+							<a href="#oauth">第三方账号</a>
+						</div>
+					</div>
+				</div>
+				<div class="col-lg-8">
 			<!-- 昵称 -->
-			<div class="card-block">
+			<div class="card-block" id="nickname">
 				<div class="card-title"><i class="fas fa-user-pen"></i> 修改昵称</div>
 				<form method="post" class="row g-2 align-items-end">
 					<input type="hidden" name="csrf" value="<?php echo wy_h($_SESSION['csrf']); ?>">
@@ -376,7 +409,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			</div>
 
 			<!-- 基本资料 -->
-			<div class="card-block">
+			<div class="card-block" id="basic">
 				<div class="card-title"><i class="fas fa-address-card"></i> 基本资料</div>
 				<form method="post">
 					<input type="hidden" name="csrf" value="<?php echo wy_h($_SESSION['csrf']); ?>">
@@ -410,7 +443,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			</div>
 
 			<!-- 密码 -->
-			<div class="card-block">
+			<div class="card-block" id="password">
 				<div class="card-title"><i class="fas fa-key"></i> 修改密码</div>
 				<?php if(!wy_user_has_password($user)): ?>
 				<div class="field-hint">当前账号通过 GitHub 注册，尚未设置登录密码。请通过登录页「忘记密码」使用 GitHub 邮箱设置密码后，即可同时使用社区账号登录。</div>
@@ -440,7 +473,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			</div>
 
 			<!-- 邮箱 -->
-			<div class="card-block">
+			<div class="card-block" id="email">
 				<div class="card-title"><i class="fas fa-envelope-circle-check"></i> 修改邮箱</div>
 				<div class="field-hint mb-2">当前邮箱：<?php echo $user['email'] !== '' ? wy_h($user['email']) : '未设置'; ?>。修改需先向新邮箱发送验证码并认证通过才能保存。</div>
 				<form method="post">
@@ -463,7 +496,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			</div>
 
 			<!-- 第三方账号 -->
-			<div class="card-block">
+			<div class="card-block" id="oauth">
 				<div class="card-title"><i class="fab fa-github"></i> 第三方账号</div>
 				<?php if($oauth): ?>
 					<div class="field-hint mb-2">已绑定 GitHub：<b>@<?php echo wy_h($oauth['provider_login']); ?></b>　绑定时间：<?php echo $oauth['bind_time'] ? date('Y-m-d H:i', $oauth['bind_time']) : '—'; ?></div>
@@ -485,6 +518,9 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 				<?php else: ?>
 					<div class="field-hint">GitHub 登录暂未启用。</div>
 				<?php endif; ?>
+			</div>
+
+							</div>
 			</div>
 
 			<div class="panel-footer">

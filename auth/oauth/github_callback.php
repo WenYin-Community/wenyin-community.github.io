@@ -60,10 +60,9 @@ if($action === 'login')
 		wy_login_success($user, 'auth');
 		session_regenerate_id(true);
 		$_SESSION['csrf'] = wy_rand_hex(32);
-		$ver = isset($user['token_version']) ? intval($user['token_version']) : 1;
-		wy_set_auth_cookie(wy_ticket_make($user['uid'], $user['username'], $ver));
+		wy_issue_auth_ticket($user);
 		wy_audit('auth', $user['uid'], 'oauth_login_ok');
-		header('Location: ../index.php');
+		header('Location: ../index.php?oauth_login=1');
 		exit;
 	}
 

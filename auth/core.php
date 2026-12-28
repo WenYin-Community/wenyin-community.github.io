@@ -236,6 +236,24 @@ function wy_clear_auth_cookie()
 	));
 }
 
+// 登录成功后强制刷新登录凭据：撤销旧票据 + 清除旧 Cookie + 写入新票据。
+// 防止浏览器返回/多标签页仍使用上一个账号的 wy_auth。
+function wy_issue_auth_ticket($user)
+{
+	$name = wy_config('cookie_name');
+	if(isset($_COOKIE[$name]) && (string)$_COOKIE[$name] !== '')
+	{
+		$old = wy_ticket_decode_raw((string)$_COOKIE[$name]);
+		if($old && intval($old['expire']) >= time())
+		{
+			wy_ticket_revoke($old['jti'], $old['expire']);
+		}
+	}
+	wy_clear_auth_cookie();
+	$ver = isset($user['token_version']) ? intval($user['token_version']) : 1;
+	wy_set_auth_cookie(wy_ticket_make($user['uid'], $user['username'], $ver));
+}
+
 // ---------------- 用户 / 组 / 站点准入 ----------------
 
 function wy_find_user($account)

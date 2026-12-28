@@ -1,6 +1,8 @@
 <?php
 // wenyinos 认证中心 · 后台公共布局
 require dirname(__DIR__) . '/core.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 wy_session_start();
 
 $admin_user = wy_require_admin();

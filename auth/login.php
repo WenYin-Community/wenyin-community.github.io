@@ -109,8 +109,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 				wy_login_success($user, 'auth');
 				session_regenerate_id(true);   // 登录后更换会话 ID（防会话固定）
 				$_SESSION['csrf'] = wy_rand_hex(32);
-				$ver = isset($user['token_version']) ? intval($user['token_version']) : 1;
-				wy_set_auth_cookie(wy_ticket_make($user['uid'], $user['username'], $ver));
+				wy_issue_auth_ticket($user);
 				header('Location: index.php');
 				exit;
 			}

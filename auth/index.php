@@ -1,6 +1,8 @@
 <?php
 // wenyinos 认证中心 · 账号面板（登录后）
 require __DIR__ . '/core.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 wy_session_start();
 
 $user = wy_current_user();

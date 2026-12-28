@@ -905,7 +905,7 @@ function wy_github_authorize_url($state)
 	$params = array(
 		'client_id' => trim((string)wy_github_setting('client_id', '')),
 		'redirect_uri' => wy_github_callback_url(),
-		'scope' => 'read:user user:email',
+		'scope' => 'read:user',
 		'state' => (string)$state,
 	);
 	return 'https://github.com/login/oauth/authorize?' . http_build_query($params);
@@ -992,21 +992,6 @@ function wy_github_profile($token)
 		'name' => isset($u['name']) ? (string)$u['name'] : '',
 		'avatar_url' => isset($u['avatar_url']) ? (string)$u['avatar_url'] : '',
 	);
-}
-
-// 读取 GitHub primary + verified 邮箱（需 user:email scope）
-function wy_github_primary_email($token)
-{
-	$emails = wy_github_api_get('/user/emails', $token);
-	if(!is_array($emails)) return '';
-	foreach($emails as $e)
-	{
-		if(!empty($e['primary']) && !empty($e['verified']) && !empty($e['email']))
-		{
-			return strtolower(trim((string)$e['email']));
-		}
-	}
-	return '';
 }
 
 // OAuth state：一次性、10 分钟有效，存 session
@@ -1118,7 +1103,7 @@ function wy_oauth_create_user($profile, $email)
 	$pdo = wy_db();
 	try {
 		$pdo->beginTransaction();
-		$stmt = $pdo->prepare('INSERT INTO users (username, password, email, realname, status, verified, create_date) VALUES (?, ?, ?, ?, 1, 1, ?)');
+		$stmt = $pdo->prepare('INSERT INTO users (username, password, email, realname, status, verified, create_date) VALUES (?, ?, ?, ?, 1, 0, ?)');
 		$stmt->execute(array($username, '!oauth!' . wy_rand_hex(16), $email, $realname, time()));
 		$uid = intval($pdo->lastInsertId());
 

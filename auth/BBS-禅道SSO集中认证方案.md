@@ -944,11 +944,11 @@ dump 路线部署上线后暴露并修复的问题（均经本地同版本环境
 
 - **登录入口**：登录页提供「社区账号密码」与「使用 GitHub 登录」双入口；GitHub 参数（Client ID / Client Secret / 回调 / 开关 / 自动注册 / 默认组）存 `settings` 表（键名前缀 `oauth_github_`），后台「系统设置 → GitHub 登录」维护，无需改代码；
 - **新增表**：`user_oauth`（`uid` ↔ GitHub `provider_uid` 双向唯一绑定，记录 `provider_login` / `avatar_url` / `bind_time` / `last_login`）；`oauth_bind_ticket`（管理员人工协助绑定的一次性 token，SHA-256 存库、30 分钟有效、一次性）；
-- **登录流程**：OAuth Web Flow（scope `read:user user:email`）→ 一次性 `state`（session 存 10 分钟）→ 服务端换 `access_token` → `/user` + `/user/emails`；已绑定直接登录原账号；未绑定且后台允许自动注册时，仅接受 primary + verified 邮箱，用户名由 GitHub login 清洗并去重，默认组取 `oauth_github_group`（默认 4 注册用户），事务写入 `users` + `user_group` + `user_app` + `user_oauth`；GitHub 邮箱命中现有账号时提示先登录绑定，**不自动合并**；
+- **登录流程**：OAuth Web Flow（scope `read:user`，不申请邮箱权限）→ 一次性 `state`（session 存 10 分钟）→ 服务端换 `access_token` → `/user`；已绑定直接登录原账号；未绑定且后台允许自动注册时，跳转「完善注册信息」页，由用户手动填写邮箱（**不读取 GitHub 邮箱**），用户名由 GitHub login 清洗并去重，默认组取 `oauth_github_group`（默认 4 注册用户），事务写入 `users`（`verified=0`）+ `user_group` + `user_app` + `user_oauth`，随后按现有注册策略发送社区验证邮件（SMTP 未开启或发送失败时由管理员后台通过），验证通过前不可登录；邮箱已被现有账号使用则提示先登录绑定，**不自动合并**；
 - **绑定/解绑**：个人中心「第三方账号」提供自助绑定/解绑；自助解绑需当前密码，无密码账号禁止自助解绑，管理员可在用户详情页解绑；管理员可为无法自助登录的老账号生成一次性绑定链接；
 - **安全**：`state` 一次性校验；`access_token` 不落库、不写日志；绑定双向唯一约束；沿用 `status` / `verified` / `token_version` 校验；OAuth 自动注册按 IP 限速（5 次 / 24 小时）；审计动作 `oauth_start` / `oauth_login_ok` / `oauth_register` / `oauth_bind` / `oauth_unbind` / `oauth_admin_bind` / `admin_oauth_*`；
 - **兼容**：分站 API、票据格式、密码登录、注册、找回密码均不变；GitHub 登录成功仍签发 5 段 `wy_auth` 票据，分站零改动。
 
 **部署**：执行 `auth/oauth/install.sql` 建表 → 代码覆盖 → 后台填写 OAuth App 参数并开启；回滚关闭 `oauth_github_enabled` 即可，新增表对现有功能零侵入。
 
-**实测（2026-12-28）**：本地 podman 环境验证自动注册（默认组 4、`apps=forum/dev/paste`、`verified=1`、OAuth 占位密码）、用户名清洗/重名、绑定与解绑（错误密码拒绝、正确密码成功）、管理员一次性绑定链接、后台参数保存、原有组分配回归；生产导入两表（23 个用户不变）、代码推送后自动部署成功、生产 PHP 8.5 语法与登录页/授权跳转正常；GitHub 测试号凭据验证通过（无效 code → `bad_verification_code`），生产已完成一次真实绑定与 GitHub 登录（`oauth_bind` / `oauth_login_ok`）。
+**实测（2026-12-28）**：本地 podman 环境验证自动注册（默认组 4、`apps=forum/dev/paste`、`verified=0`、OAuth 占位密码）、手动邮箱 + 社区验证邮件流程、用户名清洗/重名、绑定与解绑（错误密码拒绝、正确密码成功）、管理员一次性绑定链接、后台参数保存、原有组分配回归；生产导入两表（23 个用户不变）、代码推送后自动部署成功、生产 PHP 8.5 语法与登录页/授权跳转正常；GitHub 测试号凭据验证通过（无效 code → `bad_verification_code`），生产已完成一次真实绑定与 GitHub 登录（`oauth_bind` / `oauth_login_ok`）。

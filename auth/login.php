@@ -40,6 +40,24 @@ $oauth_msgs = array(
 );
 if($oauth_error !== '' && isset($oauth_msgs[$oauth_error])) $error = $oauth_msgs[$oauth_error];
 
+$oauth_pending_msg = '';
+if(isset($_GET['oauth_pending']) && (string)$_GET['oauth_pending'] === '1')
+{
+	$mail_sent = isset($_GET['mail']) && (string)$_GET['mail'] === '1';
+	if($mail_sent)
+	{
+		$oauth_pending_msg = 'GitHub 账号已创建，验证邮件已发送至您填写的邮箱。请点击邮件中的链接完成验证后登录。';
+	}
+	elseif(wy_smtp_verify_enabled())
+	{
+		$oauth_pending_msg = 'GitHub 账号已创建，但验证邮件发送失败，请联系社区管理员在后台通过验证后登录。';
+	}
+	else
+	{
+		$oauth_pending_msg = 'GitHub 账号已创建，账号待管理员验证，通过后即可登录。';
+	}
+}
+
 if($_SERVER['REQUEST_METHOD'] === 'POST')
 {
 	$account = isset($_POST['account']) ? trim((string)$_POST['account']) : '';
@@ -111,6 +129,9 @@ wy_page_head('登录', '欢迎登录', '统一认证中心');
 
 <?php if(isset($_GET['oauth_bound'])): ?>
 <div class="success-box" style="margin-bottom:18px;"><i class="fas fa-check-circle"></i> GitHub 已绑定成功，可直接使用 GitHub 登录。</div>
+<?php endif; ?>
+<?php if($oauth_pending_msg !== ''): ?>
+<div class="success-box" style="margin-bottom:18px;"><i class="fas fa-envelope-circle-check"></i> <?php echo wy_h($oauth_pending_msg); ?></div>
 <?php endif; ?>
 <?php wy_error_box($error); ?>
 

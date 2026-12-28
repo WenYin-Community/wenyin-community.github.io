@@ -67,7 +67,7 @@ if($action === 'login')
 		exit;
 	}
 
-	// 未绑定：按后台策略自动注册统一账号，或提示先登录绑定
+	// 未绑定：按后台策略进入「完善注册信息」页（手动填写邮箱 + 社区邮箱验证）
 	if(wy_github_setting('register', '1') !== '1')
 	{
 		wy_oauth_redirect_error('unbound');
@@ -76,39 +76,11 @@ if($action === 'login')
 	{
 		wy_oauth_redirect_error('rate');
 	}
-	$email = wy_github_primary_email($token);
-	if($email === '')
-	{
-		wy_oauth_redirect_error('no_email');
-	}
-	$stmt = wy_db()->prepare('SELECT uid FROM users WHERE email = ? AND email IS NOT NULL AND email != \'\' LIMIT 1');
-	$stmt->execute(array($email));
-	if($stmt->fetch())
-	{
-		wy_oauth_redirect_error('email_exists');
-	}
-	$created = wy_oauth_create_user($profile, $email);
-	if($created['error'] === 'email_exists')
-	{
-		wy_oauth_redirect_error('email_exists');
-	}
-	if($created['error'] !== '' || intval($created['uid']) <= 0)
-	{
-		wy_oauth_redirect_error('failed');
-	}
-	$user = wy_find_user_by_uid($created['uid']);
-	if(!$user)
-	{
-		wy_oauth_redirect_error('failed');
-	}
-	wy_login_success($user, 'auth');
-	session_regenerate_id(true);
-	$_SESSION['csrf'] = wy_rand_hex(32);
-	$ver = isset($user['token_version']) ? intval($user['token_version']) : 1;
-	wy_set_auth_cookie(wy_ticket_make($user['uid'], $user['username'], $ver));
-	wy_audit('auth', $user['uid'], 'oauth_register');
-	wy_audit('auth', $user['uid'], 'oauth_login_ok');
-	header('Location: ../index.php');
+	$_SESSION['wy_oauth_pending'] = array(
+		'profile' => $profile,
+		'expire' => time() + 600,
+	);
+	header('Location: ../oauth/github_register.php');
 	exit;
 }
 elseif($action === 'bind')

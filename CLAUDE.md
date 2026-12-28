@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 WenYin Open Source Community (玟茵开源社区) official website - a static site built with Bootstrap 5, featuring bilingual (Chinese/English) support. Deployed via GitHub Pages at https://wenyinos.com.
 
-Additionally hosts the community **unified authentication center** under `auth/` - a lightweight PHP 8 + MySQL service providing site-wide SSO (cross-subdomain ticket cookie + HMAC-signed API), central user/group management and per-site admission control. Design doc: `auth/BBS-禅道SSO集中认证方案.md`. Login supports community account/password and GitHub OAuth side by side: existing accounts can bind GitHub, first-time GitHub login can auto-create a standard community account (default group configurable), and all OAuth parameters are editable in the admin settings page.
+Additionally hosts the community **unified authentication center** under `auth/` - a lightweight PHP 8 + MySQL service providing site-wide SSO (cross-subdomain ticket cookie + HMAC-signed API), central user/group management and per-site admission control. Design doc: `auth/BBS-禅道SSO集中认证方案.md`. Login supports community account/password and GitHub OAuth side by side: existing accounts can bind GitHub, first-time GitHub login asks the user to enter an email and completes community email verification (never reads the GitHub email), and all OAuth parameters are editable in the admin settings page.
 
 ## Development
 

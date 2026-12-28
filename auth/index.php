@@ -41,203 +41,170 @@ $site_meta = array(
 </script>
 <link rel="stylesheet" href="../assets/lib/bootstrap/bootstrap.min.css">
 <link rel="stylesheet" href="../assets/lib/font-awesome/css/all.min.css">
+<link rel="stylesheet" href="../assets/css/auth-theme.css">
 <style>
-html, body { height: 100%; }
-body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
-
-.panel-page { min-height: 100%; display: flex; }
-
-/* ── 左侧品牌区（与登录页同款）──── */
-.brand-side {
-	position: relative;
-	flex: 0 0 42%;
-	overflow: hidden;
-	color: #fff;
-	background: linear-gradient(160deg, #402a75 0%, #6d4bb8 48%, #8f6ed6 100%);
+html, body { min-height: 100%; }
+body {
+	margin: 0;
+	font-family: var(--font-body);
+	color: var(--text-ink);
+	background:
+		radial-gradient(60% 50% at 10% 0%, rgba(111, 66, 193, .08) 0%, rgba(111, 66, 193, 0) 60%),
+		radial-gradient(50% 40% at 90% 100%, rgba(139, 95, 214, .07) 0%, rgba(139, 95, 214, 0) 60%),
+		var(--page-bg);
+	-webkit-font-smoothing: antialiased;
 }
-.brand-deco { position: absolute; border-radius: 50%; pointer-events: none; }
-.deco-1 { width: 420px; height: 420px; right: -120px; top: -140px; background: radial-gradient(circle, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 70%); }
-.deco-2 { width: 560px; height: 560px; left: -180px; bottom: -260px; background: radial-gradient(circle, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 70%); }
-.brand-inner { position: relative; z-index: 1; padding: 11vh 8% 0 9%; max-width: 560px; }
-.brand-logo { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; font-size: 25px; font-weight: 700; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); margin-bottom: 26px; }
-.brand-title { font-size: 32px; font-weight: 700; letter-spacing: 2px; margin: 0 0 14px; }
-.brand-sub { font-size: 15px; opacity: .85; margin: 0 0 34px; letter-spacing: 1px; }
-.brand-user { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 16px 18px; max-width: 340px; }
-.brand-user .bu-label { font-size: 12px; opacity: .75; margin-bottom: 4px; }
-.brand-user .bu-name { font-size: 18px; font-weight: 600; letter-spacing: .5px; }
-.brand-user .bu-tags { margin-top: 10px; }
-.brand-user .bu-tags span { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 20px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3); margin: 0 6px 6px 0; }
-.brand-foot { position: absolute; left: 9%; bottom: 28px; font-size: 12px; opacity: .7; }
-.brand-foot a { color: #fff; opacity: .85; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.35); }
-
-/* ── 右侧内容区 ──────────────── */
-.panel-side { flex: 1; background: #faf8ff; display: flex; align-items: center; padding: 48px 24px; }
-.panel-box { width: min(520px, 100%); margin: 0 auto; }
-.box-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 28px; }
-.welcome { font-size: 14px; color: #8a81a3; margin-bottom: 8px; }
-.sys-name { font-size: 26px; font-weight: 700; color: #2d2640; margin: 0; letter-spacing: 1px; }
-.btn-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(111, 66, 193, .32); background: rgba(111, 66, 193, .06); color: #6d4bb8; font-size: .95rem; cursor: pointer; transition: all .25s ease; }
-.btn-theme-toggle:hover { border-color: #6d4bb8; background: rgba(111, 66, 193, .14); color: #5c3da3; transform: translateY(-1px); }
+.account-page { min-height: 100vh; padding: 0 24px; }
+.account-topbar { max-width: 1120px; margin: 0 auto; padding: 22px 2px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.account-brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+.brand-logo-mark { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-size: 19px; font-weight: 700; background: var(--gradient-hero); box-shadow: 0 6px 16px rgba(74, 44, 130, .18); }
+.brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+.brand-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--text-ink); letter-spacing: .05em; }
+.brand-en { font-size: 10px; letter-spacing: .14em; color: var(--text-muted-purple); text-transform: uppercase; margin-top: 2px; }
+.account-topbar-actions { display: flex; align-items: center; gap: 10px; }
+.btn-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(111, 66, 193, .28); background: rgba(111, 66, 193, .05); color: var(--purple-primary); font-size: .92rem; cursor: pointer; transition: all .25s ease; }
+.btn-theme-toggle:hover { border-color: var(--purple-primary); background: rgba(111, 66, 193, .12); color: var(--purple-dark); transform: translateY(-1px); }
 .btn-theme-toggle i { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
 .btn-theme-toggle:hover i { transform: rotate(-16deg) scale(1.06); }
-
-.card-block { background: #fff; border: 1px solid #eee8fa; border-radius: 14px; padding: 22px 24px; margin-bottom: 20px; box-shadow: 0 6px 20px rgba(109, 75, 184, .05); }
-.ref-notice { background: #f2eefc; border: 1px solid #d9cdf2; color: #5c3da3; border-radius: 10px; padding: 12px 16px; font-size: 13px; margin-bottom: 16px; }
-.ref-notice b { color: #402a75; }
-.ref-notice a { color: #5c3da3; font-weight: 600; text-decoration: none; }
-.ref-notice a:hover { text-decoration: underline; }
-.card-title { font-size: 14px; font-weight: 600; color: #2d2640; margin: 0 0 16px; display: flex; align-items: center; gap: 8px; }
-.card-title i { color: #6d4bb8; }
-
-.info-row { display: flex; font-size: 14px; padding: 9px 0; border-bottom: 1px solid #f4f0fb; }
-.info-row:last-child { border-bottom: 0; }
-.info-row .k { flex: 0 0 96px; color: #8a81a3; }
-.info-row .v { color: #2d2640; word-break: break-all; }
-.tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 20px; background: #f0eafc; color: #6d4bb8; margin: 0 6px 4px 0; }
-
+.account-shell { width: min(1120px, 100%); margin: 0 auto; }
+.account-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 6px 0 24px; }
+.account-eyebrow { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--text-muted-purple); margin-bottom: 6px; }
+.account-title { font-family: var(--font-display); font-size: 34px; font-weight: 600; color: var(--text-ink); margin: 0; letter-spacing: .06em; }
+.account-subtitle { font-size: 14px; color: var(--text-muted-purple); margin-top: 7px; }
+.account-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ref-notice { background: var(--card-bg-warm); border: 1px solid var(--border-soft); color: var(--purple-dark); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; margin-bottom: 20px; }
+.ref-notice b { color: var(--text-ink); }
+.ref-notice a { color: var(--purple-primary); font-weight: 600; text-decoration: none; }
+.profile-hero { position: relative; overflow: hidden; height: 100%; min-height: 330px; padding: 28px; border-radius: var(--radius-lg); color: #fff; background: var(--gradient-hero); box-shadow: var(--shadow-soft); }
+.profile-hero::before { content: ''; position: absolute; width: 340px; height: 340px; right: -120px; top: -130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.18), rgba(255,255,255,0) 70%); }
+.profile-hero-inner { position: relative; z-index: 1; }
+.profile-avatar { width: 66px; height: 66px; border-radius: 18px; display: grid; place-items: center; font-size: 28px; font-weight: 700; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.34); margin-bottom: 18px; }
+.profile-hero .profile-name { font-family: var(--font-display); font-size: 27px; font-weight: 600; margin: 0 0 4px; letter-spacing: .05em; }
+.profile-hero .profile-realname { font-size: 13px; color: rgba(255,255,255,.78); margin-bottom: 14px; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+.hero-tags span { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); }
+.hero-details { border-top: 1px solid rgba(255,255,255,.18); padding-top: 14px; font-size: 13px; }
+.hero-details div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.hero-details span:first-child { color: rgba(255,255,255,.68); }
+.hero-details span:last-child { color: #fff; text-align: right; word-break: break-all; }
+.account-card { background: #fff; border: 1px solid var(--border-soft); border-radius: var(--card-radius); box-shadow: var(--shadow-card); overflow: hidden; }
+.account-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 20px; background: var(--card-bg-warm); border-bottom: 1px solid var(--border-soft); }
+.account-card-head h3 { font-size: 15px; font-weight: 600; color: var(--text-ink); margin: 0; }
+.account-card-head i { color: var(--purple-primary); margin-right: 7px; }
+.account-card-body { padding: 20px; }
 .site-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.site-card {
-	display: flex; align-items: center; gap: 14px;
-	border: 1px solid #e3ddf0; border-radius: 12px; padding: 16px;
-	color: #2d2640; text-decoration: none;
-	transition: all .15s;
-}
-.site-card:hover { border-color: #6d4bb8; box-shadow: 0 6px 18px rgba(109, 75, 184, .12); color: #5c3da3; transform: translateY(-1px); }
-.site-card .sc-icon { flex: 0 0 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: #f0eafc; color: #6d4bb8; }
+.site-card { display: flex; align-items: center; gap: 14px; border: 1px solid var(--border-soft); border-radius: var(--card-radius); padding: 17px; color: var(--text-ink); text-decoration: none; transition: all .22s cubic-bezier(.22,1,.36,1); }
+.site-card:hover { border-color: rgba(111,66,193,.35); box-shadow: var(--shadow-hover); color: var(--purple-dark); transform: translateY(-2px); }
+.site-card .sc-icon { flex: 0 0 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--card-bg-warm); color: var(--purple-primary); }
 .site-card .sc-name { font-size: 15px; font-weight: 600; }
-.site-card .sc-desc { font-size: 12px; color: #9a91b0; margin-top: 2px; }
+.site-card .sc-desc { font-size: 12.5px; color: var(--text-muted-purple); margin-top: 3px; }
 .site-card .sc-arrow { margin-left: auto; color: #c9bfe3; }
-
-.no-site { font-size: 13px; color: #9a91b0; background: #faf8ff; border: 1px dashed #e3ddf0; border-radius: 10px; padding: 14px 16px; }
-
-.panel-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
-.panel-actions .left-links a { font-size: 13px; color: #6d4bb8; text-decoration: none; margin-right: 18px; }
-.panel-actions .left-links a:hover { text-decoration: underline; }
-.btn-logout { border: 1px solid #e3ddf0; border-radius: 8px; font-size: 13px; color: #5c5470; padding: 6px 16px; text-decoration: none; }
-.btn-logout:hover { border-color: #b7a5dd; color: #5c3da3; }
-
-.panel-footer { margin-top: 30px; padding-top: 14px; border-top: 1px solid #eee8fa; text-align: center; font-size: 12px; color: #9a91b0; }
-
-/* ── 日间 / 夜间主题（与主页共用 wenyin-theme）── */
-[data-theme="dark"] { color-scheme: dark; --bs-body-bg: #120d1d; --bs-body-color: #c9c0dc; --bs-emphasis-color: #f1ecf9; --bs-border-color: #30254a; --bs-secondary-bg: #201831; --bs-tertiary-bg: #1c152b; --bs-link-color: #a580f2; --bs-link-hover-color: #c4b0ff; }
-[data-theme="dark"] .panel-side { background: #120d1d; }
-[data-theme="dark"] .welcome { color: #9d90b8; }
-[data-theme="dark"] .sys-name { color: #f1ecf9; }
-[data-theme="dark"] .card-block { background: #1c152b; border-color: #30254a; box-shadow: 0 6px 20px rgba(0, 0, 0, .28); }
-[data-theme="dark"] .ref-notice { background: rgba(165, 128, 242, .12); border-color: #4a3a70; color: #d6c6ff; }
-[data-theme="dark"] .ref-notice b { color: #f1ecf9; }
-[data-theme="dark"] .ref-notice a { color: #c4b0ff; }
-[data-theme="dark"] .card-title { color: #f1ecf9; }
-[data-theme="dark"] .card-title i { color: #a580f2; }
-[data-theme="dark"] .info-row { border-bottom-color: #30254a; }
-[data-theme="dark"] .info-row .k { color: #9d90b8; }
-[data-theme="dark"] .info-row .v { color: #f1ecf9; }
-[data-theme="dark"] .tag { background: rgba(165, 128, 242, .16); color: #c4b0ff; }
-[data-theme="dark"] .site-card { border-color: #30254a; color: #f1ecf9; }
-[data-theme="dark"] .site-card:hover { border-color: #a580f2; box-shadow: 0 6px 18px rgba(0, 0, 0, .34); color: #c4b0ff; }
-[data-theme="dark"] .site-card .sc-icon { background: rgba(165, 128, 242, .16); color: #a580f2; }
-[data-theme="dark"] .site-card .sc-desc { color: #9d90b8; }
-[data-theme="dark"] .site-card .sc-arrow { color: #6d5a96; }
-[data-theme="dark"] .no-site { color: #9d90b8; background: #181226; border-color: #30254a; }
-[data-theme="dark"] .panel-actions .left-links a { color: #a580f2; }
-[data-theme="dark"] .btn-logout { border-color: #30254a; color: #c9c0dc; }
-[data-theme="dark"] .btn-logout:hover { border-color: #a580f2; color: #c4b0ff; }
-[data-theme="dark"] .panel-footer { border-top-color: #30254a; color: #9d90b8; }
+.no-site { font-size: 13px; color: var(--text-muted-purple); background: var(--card-bg-warm); border: 1px dashed var(--border-soft); border-radius: var(--radius-sm); padding: 16px; line-height: 1.8; }
+.account-foot { padding: 18px 2px 28px; text-align: center; font-size: 11.5px; color: #9a91b0; }
+.account-foot a { color: var(--text-muted-purple); text-decoration: none; }
+.account-foot a:hover { color: var(--purple-primary); }
+[data-theme="dark"] body { background: radial-gradient(60% 50% at 10% 0%, rgba(165,128,242,.08) 0%, rgba(165,128,242,0) 60%), radial-gradient(50% 40% at 90% 100%, rgba(139,95,214,.07) 0%, rgba(139,95,214,0) 60%), var(--page-bg); }
+[data-theme="dark"] .brand-name, [data-theme="dark"] .account-title, [data-theme="dark"] .account-card-head h3 { color: var(--text-ink); }
+[data-theme="dark"] .brand-en, [data-theme="dark"] .account-eyebrow, [data-theme="dark"] .account-subtitle, [data-theme="dark"] .site-card .sc-desc { color: var(--text-muted-purple); }
+[data-theme="dark"] .account-card { background: var(--card-bg-warm); border-color: var(--border-soft); }
+[data-theme="dark"] .account-card-head { background: #201831; border-color: var(--border-soft); }
+[data-theme="dark"] .site-card { border-color: var(--border-soft); color: var(--text-ink); }
+[data-theme="dark"] .site-card:hover { border-color: var(--purple-primary); color: var(--purple-deep); }
+[data-theme="dark"] .site-card .sc-icon { background: rgba(165,128,242,.16); color: var(--purple-primary); }
+[data-theme="dark"] .ref-notice { background: rgba(165,128,242,.12); border-color: #4a3a70; color: #d6c6ff; }
+[data-theme="dark"] .ref-notice b { color: var(--text-ink); }
+[data-theme="dark"] .ref-notice a { color: var(--purple-deep); }
+[data-theme="dark"] .no-site { background: #181226; border-color: var(--border-soft); color: var(--text-muted-purple); }
 [data-theme="dark"] .btn-theme-toggle { border-color: rgba(165, 128, 242, .36); background: rgba(165, 128, 242, .1); color: #ffd97d; }
 [data-theme="dark"] .btn-theme-toggle:hover { border-color: rgba(255, 217, 125, .65); background: rgba(255, 217, 125, .14); color: #ffe8a3; }
-
 @media (max-width: 900px) {
-	.brand-side { display: none; }
-	.panel-side { align-items: flex-start; padding: 40px 20px; }
+	.account-page { padding: 0 16px; }
+	.account-head { align-items: flex-start; flex-direction: column; }
 	.site-grid { grid-template-columns: 1fr; }
+	.profile-hero { min-height: 0; }
 }
 </style>
-<link rel="stylesheet" href="../assets/css/auth-theme.css">
 </head>
 <body>
-<div class="panel-page">
+<div class="account-page">
+	<header class="account-topbar">
+		<a class="account-brand" href="https://wenyinos.com">
+			<span class="brand-logo-mark">玟</span>
+			<span class="brand-text"><span class="brand-name">玟茵开源社区</span><span class="brand-en">WenYin Open Source Community</span></span>
+		</a>
+		<div class="account-topbar-actions">
+			<button type="button" id="themeToggle" class="btn-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式" aria-pressed="false"><i class="fas fa-moon" aria-hidden="true"></i></button>
+			<a class="btn btn-sm btn-outline-secondary" href="https://wenyinos.com">返回主站</a>
+		</div>
+	</header>
 
-	<!-- 左侧品牌区 -->
-	<div class="brand-side">
-		<div class="brand-deco deco-1"></div>
-		<div class="brand-deco deco-2"></div>
-		<div class="brand-inner">
-			<div class="brand-logo">玟</div>
-			<h1 class="brand-title">玟茵开源社区</h1>
-			<p class="brand-sub">统一身份认证 · 全站通行</p>
-			<div class="brand-user">
-				<div class="bu-label">当前登录</div>
-				<div class="bu-name"><?php echo wy_h($user['username']); ?><?php if($user['realname']): ?><span style="font-size:13px; opacity:.8;"> · <?php echo wy_h($user['realname']); ?></span><?php endif; ?></div>
-				<div class="bu-tags">
-					<?php foreach($group_names as $gn): ?><span><?php echo wy_h($gn); ?></span><?php endforeach; ?>
-				</div>
+	<main class="account-shell">
+		<div class="account-head">
+			<div>
+				<div class="account-eyebrow">My Account</div>
+				<h1 class="account-title">我的账号</h1>
+				<div class="account-subtitle">欢迎回来，<?php echo wy_h($user['username']); ?></div>
+			</div>
+			<div class="account-head-actions">
+				<a class="btn btn-sm btn-outline-secondary" href="profile.php"><i class="fas fa-user-pen me-1"></i>账号设置</a>
+				<?php if($is_super): ?><a class="btn btn-sm btn-outline-secondary" href="admin/index.php"><i class="fas fa-gear me-1"></i>管理后台</a><?php endif; ?>
+				<a class="btn btn-sm btn-outline-danger" href="logout.php"><i class="fas fa-right-from-bracket me-1"></i>退出登录</a>
 			</div>
 		</div>
-		<div class="brand-foot">玟茵开源社区 · wenyinos.com　<a href="https://wenyinos.com">返回主站</a></div>
-	</div>
 
-	<!-- 右侧内容区 -->
-	<div class="panel-side">
-		<div class="panel-box">
-			<div class="box-head">
-				<div>
-					<div class="welcome">欢迎回来</div>
-					<h2 class="sys-name">我的账号</h2>
-				</div>
-				<button type="button" id="themeToggle" class="btn-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式" aria-pressed="false">
-					<i class="fas fa-moon" aria-hidden="true"></i>
-				</button>
-			</div>
+		<?php if($ref_site): ?>
+		<div class="ref-notice">您刚才访问的是 <b><?php echo wy_h($ref_site['title']); ?></b> —— <a href="<?php echo wy_h($ref_site['url']); ?>">点击进入</a></div>
+		<?php endif; ?>
 
-			<?php if($ref_site): ?>
-			<div class="ref-notice">您刚才访问的是 <b><?php echo wy_h($ref_site['title']); ?></b> —— <a href="<?php echo wy_h($ref_site['url']); ?>">点击进入</a></div>
-			<?php endif; ?>
-
-			<!-- 账号信息 -->
-			<div class="card-block">
-				<div class="card-title"><i class="fas fa-id-card"></i> 账号信息</div>
-				<div class="info-row"><div class="k">用户名</div><div class="v"><?php echo wy_h($user['username']); ?></div></div>
-				<?php if($user['realname']): ?><div class="info-row"><div class="k">姓名</div><div class="v"><?php echo wy_h($user['realname']); ?></div></div><?php endif; ?>
-				<?php if($user['email']): ?><div class="info-row"><div class="k">邮箱</div><div class="v"><?php echo wy_h($user['email']); ?></div></div><?php endif; ?>
-				<div class="info-row"><div class="k">角色</div><div class="v"><?php foreach($group_names as $gn): ?><span class="tag"><?php echo wy_h($gn); ?></span><?php endforeach; ?></div></div>
-			</div>
-
-			<!-- 可访问站点 -->
-			<div class="card-block">
-				<div class="card-title"><i class="fas fa-globe"></i> 可访问站点</div>
-				<?php if($apps): ?>
-				<div class="site-grid">
-					<?php foreach(array_keys($sites) as $app_id): if(!in_array($app_id, $apps, true)) continue; $m = isset($site_meta[$app_id]) ? $site_meta[$app_id] : array('name' => $app_id, 'desc' => '', 'icon' => 'fa-globe'); ?>
-					<a class="site-card" href="<?php echo wy_h($sites[$app_id]); ?>">
-						<div class="sc-icon"><i class="fas <?php echo $m['icon']; ?>"></i></div>
-						<div>
-							<div class="sc-name"><?php echo $m['name']; ?></div>
-							<div class="sc-desc"><?php echo $m['desc']; ?></div>
+		<div class="row g-4">
+			<div class="col-lg-4">
+				<section class="profile-hero">
+					<div class="profile-hero-inner">
+						<div class="profile-avatar"><?php echo wy_h(strtoupper(mb_substr($user['username'], 0, 1, 'UTF-8'))); ?></div>
+						<h2 class="profile-name"><?php echo wy_h($user['username']); ?></h2>
+						<?php if($user['realname']): ?><div class="profile-realname"><?php echo wy_h($user['realname']); ?></div><?php endif; ?>
+						<div class="hero-tags">
+							<?php foreach($group_names as $gn): ?><span><?php echo wy_h($gn); ?></span><?php endforeach; ?>
 						</div>
-						<div class="sc-arrow"><i class="fas fa-arrow-right"></i></div>
-					</a>
-					<?php endforeach; ?>
-				</div>
-				<?php else: ?>
-				<div class="no-site">当前账号未开通任何站点访问权限，请联系社区管理员。退出登录后，可以游客身份浏览社区内容。</div>
-				<?php endif; ?>
+						<div class="hero-details">
+							<div><span>账号 UID</span><span><?php echo intval($user['uid']); ?></span></div>
+							<?php if($user['email']): ?><div><span>邮箱</span><span><?php echo wy_h($user['email']); ?></span></div><?php endif; ?>
+							<div><span>账号状态</span><span>正常</span></div>
+						</div>
+					</div>
+				</section>
 			</div>
 
-			<!-- 操作区 -->
-			<div class="panel-actions">
-				<div class="left-links">
-					<a href="profile.php"><i class="fas fa-user-pen"></i> 账号设置</a>
-					<?php if($is_super): ?><a href="admin/index.php"><i class="fas fa-gear"></i> 管理后台</a><?php endif; ?>
-				</div>
-				<a class="btn-logout" href="logout.php"><i class="fas fa-right-from-bracket"></i> 退出登录</a>
-			</div>
-
-			<div class="panel-footer">
-				账号开通 / 密码问题请联系社区管理员
+			<div class="col-lg-8">
+				<section class="account-card">
+					<div class="account-card-head">
+						<h3><i class="fas fa-globe"></i>可访问站点</h3>
+						<span class="badge text-bg-light"><?php echo count($apps); ?> 个站点</span>
+					</div>
+					<div class="account-card-body">
+						<?php if($apps): ?>
+						<div class="site-grid">
+							<?php foreach(array_keys($sites) as $app_id): if(!in_array($app_id, $apps, true)) continue; $m = isset($site_meta[$app_id]) ? $site_meta[$app_id] : array('name' => $app_id, 'desc' => '', 'icon' => 'fa-globe'); ?>
+							<a class="site-card" href="<?php echo wy_h($sites[$app_id]); ?>">
+								<div class="sc-icon"><i class="fas <?php echo $m['icon']; ?>"></i></div>
+								<div>
+									<div class="sc-name"><?php echo $m['name']; ?></div>
+									<div class="sc-desc"><?php echo $m['desc']; ?></div>
+								</div>
+								<div class="sc-arrow"><i class="fas fa-arrow-right"></i></div>
+							</a>
+							<?php endforeach; ?>
+						</div>
+						<?php else: ?>
+						<div class="no-site">当前账号未开通任何站点访问权限，请联系社区管理员。退出登录后，可以游客身份浏览社区内容。</div>
+						<?php endif; ?>
+					</div>
+				</section>
 			</div>
 		</div>
-	</div>
 
+		<footer class="account-foot">玟茵开源社区 · 统一认证中心　<a href="https://wenyinos.com">wenyinos.com</a></footer>
+	</main>
 </div>
 <script src="../assets/js/auth-theme.js"></script>
 </body>

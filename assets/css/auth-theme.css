@@ -163,6 +163,29 @@ body {
 	color: var(--purple-primary);
 }
 
+/* ── 账号页 / 资料页公共布局（主页同款）── */
+.account-page { min-height: 100vh; padding: 0 24px; background: radial-gradient(60% 50% at 10% 0%, rgba(111, 66, 193, .08) 0%, rgba(111, 66, 193, 0) 60%), radial-gradient(50% 40% at 90% 100%, rgba(139, 95, 214, .07) 0%, rgba(139, 95, 214, 0) 60%), var(--page-bg); }
+[data-theme="dark"] .account-page { background: radial-gradient(60% 50% at 10% 0%, rgba(165, 128, 242, .08) 0%, rgba(165, 128, 242, 0) 60%), radial-gradient(50% 40% at 90% 100%, rgba(139, 95, 214, .07) 0%, rgba(139, 95, 214, 0) 60%), var(--page-bg); }
+.account-topbar { max-width: 1120px; margin: 0 auto; padding: 22px 2px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.account-brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+.account-brand .brand-logo-mark { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-size: 19px; font-weight: 700; background: var(--gradient-hero); box-shadow: 0 6px 16px rgba(74, 44, 130, .18); }
+.account-brand .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+.account-brand .brand-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--text-ink); letter-spacing: .05em; }
+.account-brand .brand-en { font-size: 10px; letter-spacing: .14em; color: var(--text-muted-purple); text-transform: uppercase; margin-top: 2px; }
+.account-topbar-actions { display: flex; align-items: center; gap: 10px; }
+.account-shell { width: min(1120px, 100%); margin: 0 auto; }
+.account-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 6px 0 24px; }
+.account-eyebrow { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--text-muted-purple); margin-bottom: 6px; }
+.account-title { font-family: var(--font-display); font-size: 34px; font-weight: 600; color: var(--text-ink); margin: 0; letter-spacing: .06em; }
+.account-subtitle { font-size: 14px; color: var(--text-muted-purple); margin-top: 7px; }
+.account-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.account-foot { padding: 18px 2px 28px; text-align: center; font-size: 11.5px; color: #9a91b0; }
+.account-foot a { color: var(--text-muted-purple); text-decoration: none; }
+.account-foot a:hover { color: var(--purple-primary); }
+[data-theme="dark"] .account-brand .brand-name, [data-theme="dark"] .account-title { color: var(--text-ink); }
+[data-theme="dark"] .account-brand .brand-en, [data-theme="dark"] .account-eyebrow, [data-theme="dark"] .account-subtitle { color: var(--text-muted-purple); }
+@media (max-width: 900px) { .account-page { padding: 0 16px; } .account-head { align-items: flex-start; flex-direction: column; } }
+
 /* ── 后台组件（主页同款）── */
 .admin-title {
 	font-family: var(--font-display);

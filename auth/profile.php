@@ -325,38 +325,31 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 <link rel="stylesheet" href="../assets/css/auth-theme.css">
 </head>
 <body>
-<div class="panel-page">
-
-	<!-- 左侧品牌区 -->
-	<div class="brand-side">
-		<div class="brand-deco deco-1"></div>
-		<div class="brand-deco deco-2"></div>
-		<div class="brand-inner">
-			<div class="brand-logo">玟</div>
-			<h1 class="brand-title">账号设置</h1>
-			<p class="brand-sub">修改昵称 · 密码 · 邮箱</p>
-			<div class="brand-user">
-				<div class="bu-label">当前账号</div>
-				<div class="bu-name"><?php echo wy_h($user['username']); ?></div>
+<div class="account-page">
+	<header class="account-topbar">
+		<a class="account-brand" href="https://wenyinos.com">
+			<span class="brand-logo-mark">玟</span>
+			<span class="brand-text"><span class="brand-name">玟茵开源社区</span><span class="brand-en">WenYin Open Source Community</span></span>
+		</a>
+		<div class="account-topbar-actions">
+			<button type="button" id="themeToggle" class="btn-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式" aria-pressed="false"><i class="fas fa-moon" aria-hidden="true"></i></button>
+			<a class="btn btn-sm btn-outline-secondary" href="index.php">返回账号面板</a>
+			<a class="btn btn-sm btn-outline-secondary" href="https://wenyinos.com">返回主站</a>
+		</div>
+	</header>
+	<main class="account-shell">
+		<div class="account-head">
+			<div>
+				<div class="account-eyebrow">Account Settings</div>
+				<h1 class="account-title">账号设置</h1>
+				<div class="account-subtitle">管理账号资料、安全设置与第三方绑定</div>
+			</div>
+			<div class="account-head-actions">
+				<a class="btn btn-sm btn-outline-danger" href="logout.php"><i class="fas fa-right-from-bracket me-1"></i>退出登录</a>
 			</div>
 		</div>
-		<div class="brand-foot">玟茵开源社区 · wenyinos.com　<a href="https://wenyinos.com">返回主站</a></div>
-	</div>
 
-	<!-- 右侧内容区 -->
-	<div class="panel-side">
-		<div class="panel-box">
-			<div class="box-head">
-				<div>
-					<div class="welcome">安全设置</div>
-					<h2 class="sys-name">账号设置</h2>
-				</div>
-				<button type="button" id="themeToggle" class="btn-theme-toggle" aria-label="切换暗色模式" title="切换暗色模式" aria-pressed="false">
-					<i class="fas fa-moon" aria-hidden="true"></i>
-				</button>
-			</div>
-
-			<?php if($saved !== '' && isset($saved_msg[$saved])): ?>
+		<?php if($saved !== '' && isset($saved_msg[$saved])): ?>
 			<div class="alert alert-success py-2 small" style="border-radius:8px;"><i class="fas fa-check-circle"></i> <?php echo wy_h($saved_msg[$saved]); ?></div>
 			<?php endif; ?>
 			<?php if($error !== ''):
@@ -497,9 +490,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			<div class="panel-footer">
 				<a href="index.php"><i class="fas fa-arrow-left"></i> 返回账号面板</a> · <a href="logout.php">退出登录</a>
 			</div>
-		</div>
-	</div>
-
+	</main>
 </div>
 
 <script src="../assets/js/auth-theme.js"></script>

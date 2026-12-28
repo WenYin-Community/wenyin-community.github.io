@@ -937,7 +937,6 @@ function wy_http_json($method, $url, $headers = array(), $body = NULL, $timeout 
 		$resp = curl_exec($ch);
 		$status = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
 		$errno = curl_errno($ch);
-		curl_close($ch);
 		if($errno !== 0 || $resp === FALSE) return array('status' => 0, 'body' => NULL, 'error' => 'network');
 		$data = json_decode((string)$resp, TRUE);
 		return array('status' => $status, 'body' => $data, 'error' => $data === NULL ? 'json' : '');

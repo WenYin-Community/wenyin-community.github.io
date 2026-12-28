@@ -20,6 +20,26 @@ if(wy_current_user())
 $error = '';
 $account = '';
 
+// GitHub OAuth 回跳错误（白名单文案）
+$oauth_error = isset($_GET['oauth_error']) ? (string)$_GET['oauth_error'] : '';
+$oauth_msgs = array(
+	'disabled' => 'GitHub 登录暂未启用',
+	'state' => '登录会话已过期，请重试',
+	'denied' => '已取消 GitHub 授权',
+	'unbound' => '该 GitHub 账号尚未绑定社区账号，请先用社区账号登录后在「账号设置」中绑定',
+	'conflict' => '该 GitHub 账号已绑定其他社区账号',
+	'bound' => '当前账号已绑定 GitHub',
+	'email_exists' => '该 GitHub 邮箱已注册社区账号，请先用社区账号登录后在「账号设置」中绑定',
+	'no_email' => 'GitHub 账号未提供已验证邮箱，无法自动注册，请先用社区账号登录后绑定',
+	'rate' => '操作过于频繁，请稍后再试',
+	'unverified' => '账号待验证，请联系社区管理员',
+	'disabled_account' => '该账号已禁用',
+	'switch' => '请先退出当前账号后再使用该绑定链接',
+	'invalid' => '链接无效或已过期',
+	'failed' => 'GitHub 授权失败，请重试',
+);
+if($oauth_error !== '' && isset($oauth_msgs[$oauth_error])) $error = $oauth_msgs[$oauth_error];
+
 if($_SERVER['REQUEST_METHOD'] === 'POST')
 {
 	$account = isset($_POST['account']) ? trim((string)$_POST['account']) : '';
@@ -89,6 +109,9 @@ wy_page_head('登录', '欢迎登录', '统一认证中心');
 <div class="ref-notice">您刚才访问的是 <b><?php echo wy_h($ref_site['title']); ?></b>，登录后即可进入</div>
 <?php endif; ?>
 
+<?php if(isset($_GET['oauth_bound'])): ?>
+<div class="success-box" style="margin-bottom:18px;"><i class="fas fa-check-circle"></i> GitHub 已绑定成功，可直接使用 GitHub 登录。</div>
+<?php endif; ?>
 <?php wy_error_box($error); ?>
 
 <form method="post" action="login.php" autocomplete="off">
@@ -103,6 +126,15 @@ wy_page_head('登录', '欢迎登录', '统一认证中心');
 	</div>
 	<button type="submit" class="btn submit">登 录</button>
 </form>
+
+<?php if(wy_github_enabled()): ?>
+<div style="display:flex;align-items:center;gap:12px;margin:22px 0 18px;color:#b3aac9;font-size:12px;">
+	<span style="flex:1;height:1px;background:#eee8fa;"></span><span>或</span><span style="flex:1;height:1px;background:#eee8fa;"></span>
+</div>
+<a href="oauth/github_start.php?action=login" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:44px;border-radius:8px;background:#24292f;color:#fff;text-decoration:none;font-size:15px;font-weight:600;">
+	<i class="fab fa-github" style="font-size:18px;"></i> 使用 GitHub 登录
+</a>
+<?php endif; ?>
 
 <div class="link-row">
 	<a href="forgot.php">忘记密码？</a>

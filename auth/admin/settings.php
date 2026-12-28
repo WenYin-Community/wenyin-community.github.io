@@ -72,6 +72,45 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 		wy_audit('auth', $admin_user['uid'], 'admin_captcha_save');
 		$notice = '人机验证设置已保存（两项均填写后注册页生效；清空 Site Key 即关闭）';
 	}
+	elseif($action === 'save_oauth')
+	{
+		$clientId = trim((string)(isset($_POST['oauth_github_client_id']) ? $_POST['oauth_github_client_id'] : ''));
+		$callback = trim((string)(isset($_POST['oauth_github_callback']) ? $_POST['oauth_github_callback'] : ''));
+		$group = intval(isset($_POST['oauth_github_group']) ? $_POST['oauth_github_group'] : 4);
+		$gStmt = wy_db()->prepare('SELECT id, name FROM groups WHERE id = ? LIMIT 1');
+		$gStmt->execute(array($group));
+		$gRow = $gStmt->fetch();
+		if($clientId !== '' && !preg_match('/^[A-Za-z0-9_\-]+$/', $clientId))
+		{
+			$error = 'GitHub Client ID 格式无效';
+		}
+		elseif($callback !== '' && !preg_match('#^https?://#i', $callback))
+		{
+			$error = '回调地址需以 http:// 或 https:// 开头';
+		}
+		elseif(!$gRow)
+		{
+			$error = '所选 GitHub 默认组不存在';
+		}
+		elseif($gRow['name'] === wy_config('super_group'))
+		{
+			$error = '严禁将超级管理组设为 GitHub 默认组';
+		}
+		else
+		{
+			wy_setting_set('oauth_github_client_id', $clientId);
+			if(isset($_POST['oauth_github_client_secret']) && (string)$_POST['oauth_github_client_secret'] !== '')
+			{
+				wy_setting_set('oauth_github_client_secret', trim((string)$_POST['oauth_github_client_secret']));
+			}
+			wy_setting_set('oauth_github_callback', $callback);
+			wy_setting_set('oauth_github_enabled', isset($_POST['oauth_github_enabled']) && (string)$_POST['oauth_github_enabled'] === '1' ? '1' : '0');
+			wy_setting_set('oauth_github_register', isset($_POST['oauth_github_register']) && (string)$_POST['oauth_github_register'] === '1' ? '1' : '0');
+			wy_setting_set('oauth_github_group', $group);
+			wy_audit('auth', $admin_user['uid'], 'admin_oauth_save');
+			$notice = 'GitHub 登录设置已保存';
+		}
+	}
 	elseif($action === 'test_mail')
 	{
 		$to = trim((string)$_POST['test_to']);
@@ -183,11 +222,73 @@ admin_header('系统设置');
 				</form>
 				<p class="text-muted small mt-3 mb-0">注册入口：<a href="../register.php" target="_blank">../register.php</a>（登录页也有「注册新账号」链接）。新用户注册后为「待验证」，通过验证后方可登录（两种通道见上）。</p>
 			</div>
-		</div>
+			</div>
 
-		<div class="card mt-4">
-			<div class="card-body">
-				<h6 class="mb-3"><i class="fas fa-shield-halved"></i> 人机验证（Cloudflare Turnstile · 仅注册页）</h6>
+			<div class="card mt-4">
+				<div class="card-body">
+					<h6 class="mb-3"><i class="fab fa-github"></i> GitHub 登录</h6>
+					<?php
+					$oauthEnabled = wy_setting('oauth_github_enabled', '0');
+					$oauthRegister = wy_setting('oauth_github_register', '1');
+					$oauthGroup = intval(wy_setting('oauth_github_group', '4'));
+					$oauthSecretSet = wy_setting('oauth_github_client_secret', '') !== '';
+					$oauthCallback = wy_setting('oauth_github_callback', wy_base_url() . '/oauth/github_callback.php');
+					?>
+					<div class="small mb-2 <?php echo wy_github_enabled() ? 'text-success' : 'text-muted'; ?>">
+						当前状态：<?php echo wy_github_enabled() ? '已启用' : '未启用（需填写 Client ID / Client Secret / 回调地址）'; ?>
+					</div>
+					<form method="post">
+						<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+						<input type="hidden" name="action" value="save_oauth">
+						<div class="mb-2">
+							<label class="form-label small">Client ID</label>
+							<input class="form-control form-control-sm" name="oauth_github_client_id" value="<?php echo wy_h(wy_setting('oauth_github_client_id', '')); ?>" autocomplete="off">
+						</div>
+						<div class="mb-2">
+							<label class="form-label small">Client Secret（<?php echo $oauthSecretSet ? '已配置，留空不修改' : '未配置'; ?>）</label>
+							<input type="password" class="form-control form-control-sm" name="oauth_github_client_secret" value="" autocomplete="new-password">
+						</div>
+						<div class="mb-2">
+							<label class="form-label small">Authorization callback URL</label>
+							<input class="form-control form-control-sm" name="oauth_github_callback" value="<?php echo wy_h($oauthCallback); ?>">
+							<div class="field-hint">必须与 GitHub OAuth App 的 Authorization callback URL 完全一致。</div>
+						</div>
+						<div class="mb-2">
+							<label class="form-label small">GitHub 登录开关</label>
+							<div class="d-flex gap-3">
+								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_enabled" value="1" id="ogh1" <?php echo $oauthEnabled === '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogh1">启用</label></div>
+								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_enabled" value="0" id="ogh0" <?php echo $oauthEnabled !== '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogh0">关闭</label></div>
+							</div>
+						</div>
+						<div class="mb-2">
+							<label class="form-label small">GitHub 首次登录</label>
+							<div class="d-flex flex-column gap-1">
+								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_register" value="1" id="ogr1" <?php echo $oauthRegister === '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogr1">自动创建社区账号（默认组见下）</label></div>
+								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_register" value="0" id="ogr0" <?php echo $oauthRegister !== '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogr0">仅允许已绑定账号登录</label></div>
+							</div>
+						</div>
+						<div class="mb-2">
+							<label class="form-label small">GitHub 注册默认组</label>
+							<select class="form-select form-select-sm" name="oauth_github_group">
+								<?php foreach($groups as $g): ?>
+								<option value="<?php echo intval($g['id']); ?>" <?php echo $oauthGroup === intval($g['id']) ? 'selected' : ''; ?>>
+									<?php echo wy_h($g['name']); ?> — 站点：<?php echo $g['apps'] !== '' ? wy_h($g['apps']) : '无'; ?>
+								</option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<button class="btn btn-sm btn-brand text-white mt-2">保存 GitHub 设置</button>
+					</form>
+					<p class="text-muted small mt-3 mb-0">
+						OAuth App 在 <a href="https://github.com/settings/developers" target="_blank" rel="noopener">GitHub Developer Settings</a> 创建。
+						回调地址本地联调示例：<code>http://127.0.0.1:8080/auth/oauth/github_callback.php</code>。
+					</p>
+				</div>
+			</div>
+
+			<div class="card mt-4">
+				<div class="card-body">
+					<h6 class="mb-3"><i class="fas fa-shield-halved"></i> 人机验证（Cloudflare Turnstile · 仅注册页）</h6>
 				<form method="post">
 					<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 					<input type="hidden" name="action" value="save_captcha">

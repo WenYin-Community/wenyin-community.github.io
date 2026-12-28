@@ -17,65 +17,102 @@ $error = '';
 if($_SERVER['REQUEST_METHOD'] === 'POST')
 {
 	admin_csrf_check();
-	$group_ids = isset($_POST['groups']) && is_array($_POST['groups']) ? array_values(array_unique(array_filter(array_map('intval', $_POST['groups'])))) : array();
+	$post_action = isset($_POST['admin_action']) ? (string)$_POST['admin_action'] : 'assign';
 
-	$superStmt = wy_db()->prepare('SELECT id FROM groups WHERE name = ? LIMIT 1');
-	$superStmt->execute(array(wy_config('super_group')));
-	$superRow = $superStmt->fetch();
-	$superGid = $superRow ? intval($superRow['id']) : 0;
-
-	$removingSuper = ($superGid > 0 && wy_is_super($uid) && !in_array($superGid, $group_ids, TRUE));
-	if($removingSuper && $uid == $admin_user['uid'])
+	if($post_action === 'oauth_bind_link')
 	{
-		$error = '禁止移除自己的超级管理组，以防后台锁死';
-	}
-	elseif($removingSuper)
-	{
-		$cntStmt = wy_db()->prepare('SELECT COUNT(DISTINCT ug.uid) AS n FROM user_group ug JOIN users u ON u.uid = ug.uid WHERE ug.group_id = ? AND u.status = 1 AND ug.uid != ?');
-		$cntStmt->execute(array($superGid, $uid));
-		if(intval($cntStmt->fetch()['n']) <= 0)
+		if(wy_oauth_get($uid))
 		{
-			$error = '禁止移除系统最后一个有效超级管理员';
+			$error = '该账号已绑定 GitHub，请先解绑后再生成绑定链接';
+		}
+		elseif(intval($target['status']) !== 1)
+		{
+			$error = '该账号已禁用，无法绑定';
+		}
+		else
+		{
+			$token = wy_rand_hex(64);
+			$stmt = wy_db()->prepare('INSERT INTO oauth_bind_ticket (uid, token_hash, expire, used, create_date) VALUES (?, ?, ?, 0, ?)');
+			$stmt->execute(array($uid, hash('sha256', $token), time() + 1800, time()));
+			wy_audit('auth', $admin_user['uid'], 'admin_oauth_bind_link');
+			$notice = '绑定链接已生成（30 分钟内有效，仅可使用一次）：' . wy_base_url() . '/oauth/github_start.php?action=admin_bind&token=' . $token;
 		}
 	}
-
-	if($error === '')
+	elseif($post_action === 'oauth_unbind_admin')
 	{
-		$validGids = array();
-		if(!empty($group_ids))
+		$deleted = wy_oauth_unbind_user($uid);
+		if($deleted > 0)
 		{
-			$in = implode(',', array_fill(0, count($group_ids), '?'));
-			$vStmt = wy_db()->prepare("SELECT id FROM groups WHERE id IN ($in)");
-			$vStmt->execute($group_ids);
-			foreach($vStmt->fetchAll() as $vr) $validGids[] = intval($vr['id']);
+			wy_audit('auth', $admin_user['uid'], 'admin_oauth_unbind');
+			$notice = '已解除该账号的 GitHub 绑定';
 		}
+		else
+		{
+			$error = '该账号未绑定 GitHub';
+		}
+	}
+	else
+	{
+		$group_ids = isset($_POST['groups']) && is_array($_POST['groups']) ? array_values(array_unique(array_filter(array_map('intval', $_POST['groups'])))) : array();
 
-		$hasTokenVer = wy_has_token_version();
-		$pdo = wy_db();
-		$pdo->beginTransaction();
-		try {
-			$stmt = $pdo->prepare('DELETE FROM user_group WHERE uid = ?');
-			$stmt->execute(array($uid));
-			foreach($validGids as $gid)
+		$superStmt = wy_db()->prepare('SELECT id FROM groups WHERE name = ? LIMIT 1');
+		$superStmt->execute(array(wy_config('super_group')));
+		$superRow = $superStmt->fetch();
+		$superGid = $superRow ? intval($superRow['id']) : 0;
+
+		$removingSuper = ($superGid > 0 && wy_is_super($uid) && !in_array($superGid, $group_ids, TRUE));
+		if($removingSuper && $uid == $admin_user['uid'])
+		{
+			$error = '禁止移除自己的超级管理组，以防后台锁死';
+		}
+		elseif($removingSuper)
+		{
+			$cntStmt = wy_db()->prepare('SELECT COUNT(DISTINCT ug.uid) AS n FROM user_group ug JOIN users u ON u.uid = ug.uid WHERE ug.group_id = ? AND u.status = 1 AND ug.uid != ?');
+			$cntStmt->execute(array($superGid, $uid));
+			if(intval($cntStmt->fetch()['n']) <= 0)
 			{
-				$stmt = $pdo->prepare('INSERT IGNORE INTO user_group (uid, group_id) VALUES (?, ?)');
-				$stmt->execute(array($uid, $gid));
+				$error = '禁止移除系统最后一个有效超级管理员';
 			}
-			wy_rebuild_user_apps($uid);
-			if($hasTokenVer)
+		}
+
+		if($error === '')
+		{
+			$validGids = array();
+			if(!empty($group_ids))
 			{
-				$stmt = $pdo->prepare('UPDATE users SET token_version = token_version + 1 WHERE uid = ?');
+				$in = implode(',', array_fill(0, count($group_ids), '?'));
+				$vStmt = wy_db()->prepare("SELECT id FROM groups WHERE id IN ($in)");
+				$vStmt->execute($group_ids);
+				foreach($vStmt->fetchAll() as $vr) $validGids[] = intval($vr['id']);
+			}
+
+			$hasTokenVer = wy_has_token_version();
+			$pdo = wy_db();
+			$pdo->beginTransaction();
+			try {
+				$stmt = $pdo->prepare('DELETE FROM user_group WHERE uid = ?');
 				$stmt->execute(array($uid));
+				foreach($validGids as $gid)
+				{
+					$stmt = $pdo->prepare('INSERT IGNORE INTO user_group (uid, group_id) VALUES (?, ?)');
+					$stmt->execute(array($uid, $gid));
+				}
+				wy_rebuild_user_apps($uid);
+				if($hasTokenVer)
+				{
+					$stmt = $pdo->prepare('UPDATE users SET token_version = token_version + 1 WHERE uid = ?');
+					$stmt->execute(array($uid));
+				}
+				wy_audit('auth', $admin_user['uid'], 'admin_group_assign');
+				$pdo->commit();
+				$notice = $hasTokenVer
+					? '组分配已保存（站点准入已同步展开，旧票据已失效）'
+					: '组分配已保存（站点准入已同步展开；提示：数据库尚缺 users.token_version 列，请尽快执行升级 SQL 以启用旧票据即时失效）';
+			} catch(Throwable $e) {
+				if($pdo->inTransaction()) $pdo->rollBack();
+				error_log('[wyauth] admin_group_assign failed: ' . $e->getMessage());
+				$error = '保存失败，请重试';
 			}
-			wy_audit('auth', $admin_user['uid'], 'admin_group_assign');
-			$pdo->commit();
-			$notice = $hasTokenVer
-				? '组分配已保存（站点准入已同步展开，旧票据已失效）'
-				: '组分配已保存（站点准入已同步展开；提示：数据库尚缺 users.token_version 列，请尽快执行升级 SQL 以启用旧票据即时失效）';
-		} catch(Throwable $e) {
-			if($pdo->inTransaction()) $pdo->rollBack();
-			error_log('[wyauth] admin_group_assign failed: ' . $e->getMessage());
-			$error = '保存失败，请重试';
 		}
 	}
 }
@@ -102,6 +139,28 @@ admin_header('用户 · ' . $target['username']);
 				<div class="small text-muted mb-1">姓名：<?php echo wy_h($target['realname']) ?: '—'; ?>　邮箱：<?php echo wy_h((string)$target['email']) ?: '—'; ?></div>
 				<div class="small text-muted mb-1">状态：<?php echo intval($target['status']) === 1 ? '正常' : '禁用'; ?>　最后登录：<?php echo $target['last_login'] ? date('Y-m-d H:i', $target['last_login']) : '—'; ?></div>
 				<div class="small text-muted">当前可访问站点：<?php echo $apps ? wy_h(implode('、', $apps)) : '无'; ?></div>
+			</div>
+		</div>
+
+		<div class="card mb-4">
+			<div class="card-body">
+				<h6 class="mb-3"><i class="fab fa-github"></i> GitHub 绑定</h6>
+				<?php $oauth_row = wy_oauth_get($uid); ?>
+				<?php if($oauth_row): ?>
+					<div class="small text-muted mb-2">已绑定：<b class="text-dark">@<?php echo wy_h($oauth_row['provider_login']); ?></b>（绑定时间：<?php echo $oauth_row['bind_time'] ? date('Y-m-d H:i', $oauth_row['bind_time']) : '—'; ?>）</div>
+					<form method="post" onsubmit="return confirm('确定解除该账号的 GitHub 绑定？');">
+						<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+						<input type="hidden" name="admin_action" value="oauth_unbind_admin">
+						<button class="btn btn-sm btn-outline-danger">解除 GitHub 绑定</button>
+					</form>
+				<?php else: ?>
+					<div class="small text-muted mb-2">未绑定 GitHub。可为无法自助登录的账号生成一次性绑定链接（30 分钟有效），发给用户完成 GitHub 授权后即绑定到本账号。</div>
+					<form method="post">
+						<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+						<input type="hidden" name="admin_action" value="oauth_bind_link">
+						<button class="btn btn-sm btn-brand text-white">生成 GitHub 绑定链接</button>
+					</form>
+				<?php endif; ?>
 			</div>
 		</div>
 

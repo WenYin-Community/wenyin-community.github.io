@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 WenYin Open Source Community (玟茵开源社区) official website - a static site built with Bootstrap 5, featuring bilingual (Chinese/English) support. Deployed via GitHub Pages at https://wenyinos.com.
 
-Additionally hosts the community **unified authentication center** under `auth/` - a lightweight PHP 8 + MySQL service providing site-wide SSO (cross-subdomain ticket cookie + HMAC-signed API), central user/group management and per-site admission control. Design doc: `auth/BBS-禅道SSO集中认证方案.md`.
+Additionally hosts the community **unified authentication center** under `auth/` - a lightweight PHP 8 + MySQL service providing site-wide SSO (cross-subdomain ticket cookie + HMAC-signed API), central user/group management and per-site admission control. Design doc: `auth/BBS-禅道SSO集中认证方案.md`. Login supports community account/password and GitHub OAuth side by side: existing accounts can bind GitHub, first-time GitHub login can auto-create a standard community account (default group configurable), and all OAuth parameters are editable in the admin settings page.
 
 ## Development
 
@@ -26,7 +26,8 @@ convert assets/img/wenyin-logo.png -resize 180x180 assets/img/favicon/apple-touc
 - **404.html** - Custom error page (fully self-hosted local assets, no external CDN)
 - **assets/css/style.css** - Custom styles; CSS variables defined in `:root`
 - **assets/js/main.js** - Language switching, scroll effects, animations
-- **auth/** - Unified authentication center (PHP 8 + MySQL): login/register/profile/admin pages, `api.php` HMAC-signed endpoints (`verify` / `ticket` / `password` / `migrate` / `revoke`), 5-part `token_version`-backed tickets, mandatory `WY_TICKET_KEY` (≥32B), `reset_token` SHA-256 hashing, per-app API rate limiting, secrets read from `auth/.env` (not in repo)
+- **auth/** - Unified authentication center (PHP 8 + MySQL): login/register/profile/admin pages, `api.php` HMAC-signed endpoints (`verify` / `ticket` / `password` / `migrate` / `revoke`), 5-part `token_version`-backed tickets, mandatory `WY_TICKET_KEY` (≥32B), `reset_token` SHA-256 hashing, per-app API rate limiting, DB/ticket/cookie secrets read from `auth/.env` (not in repo); GitHub OAuth params live in the `settings` table
+- **auth/oauth/** - GitHub OAuth login/binding: `github_start.php` (login/bind/admin_bind), `github_callback.php`, `install.sql` (`user_oauth` + `oauth_bind_ticket`). OAuth Client ID/Secret/callback/switch/default group live in the `settings` table and are editable in admin → 系统设置 → GitHub 登录
 
 ## Bilingual System
 

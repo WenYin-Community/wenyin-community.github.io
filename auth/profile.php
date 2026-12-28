@@ -21,6 +21,39 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 	{
 		$error = '会话已过期，请重试';
 	}
+	elseif($action === 'oauth_unbind')
+	{
+		$oauth_row = wy_oauth_get($user['uid']);
+		$unbind_password = (string)(isset($_POST['unbind_password']) ? $_POST['unbind_password'] : '');
+		if(!$oauth_row)
+		{
+			$error = '当前账号未绑定 GitHub';
+			$error_card = 'oauth';
+		}
+		elseif(!wy_user_has_password($user))
+		{
+			$error = '当前账号未设置可用密码，无法自助解绑，请联系管理员处理';
+			$error_card = 'oauth';
+		}
+		elseif(wy_lock_remaining($user) > 0)
+		{
+			$error = '尝试次数过多，账号已暂时锁定';
+			$error_card = 'oauth';
+		}
+		elseif(!wy_password_verify(md5($unbind_password), $user['password']) && !wy_try_legacy($user, md5($unbind_password)) && !wy_try_bcrypt($user, $unbind_password))
+		{
+			wy_login_fail($user, 'auth');
+			$error = '密码不正确';
+			$error_card = 'oauth';
+		}
+		else
+		{
+			wy_oauth_unbind_user($user['uid']);
+			wy_audit('auth', $user['uid'], 'oauth_unbind');
+			header('Location: profile.php?saved=oauth_unbind');
+			exit;
+		}
+	}
 	elseif($action === 'nickname')
 	{
 		$realname = trim((string)(isset($_POST['realname']) ? $_POST['realname'] : ''));
@@ -184,7 +217,24 @@ $saved_msg = array(
 	'basic' => '基本资料已更新（手机号 / QQ / 性别 / 生日）',
 	'password' => '密码已修改（各社区站点将在下次登录时自动同步）',
 	'email' => '邮箱已更新并通过认证',
+	'oauth' => 'GitHub 绑定成功',
+	'oauth_unbind' => 'GitHub 已解绑',
 );
+$oauth_error = isset($_GET['oauth_error']) ? (string)$_GET['oauth_error'] : '';
+$oauth_error_msgs = array(
+	'bound' => '当前账号已绑定 GitHub',
+	'conflict' => '该 GitHub 账号已绑定其他社区账号',
+	'switch' => '请先退出当前账号后再使用该绑定链接',
+	'state' => '操作会话已过期，请重试',
+	'invalid' => '链接无效或已过期',
+	'failed' => 'GitHub 授权失败，请重试',
+);
+if(isset($oauth_error_msgs[$oauth_error]))
+{
+	$error = $oauth_error_msgs[$oauth_error];
+	$error_card = 'oauth';
+}
+$oauth = wy_oauth_get($user['uid']);
 ?>
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -307,7 +357,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			<div class="alert alert-success py-2 small" style="border-radius:8px;"><i class="fas fa-check-circle"></i> <?php echo wy_h($saved_msg[$saved]); ?></div>
 			<?php endif; ?>
 			<?php if($error !== ''):
-				$card_labels = array('nickname' => '昵称设置', 'basic' => '基本资料', 'password' => '密码设置', 'email' => '邮箱设置');
+				$card_labels = array('nickname' => '昵称设置', 'basic' => '基本资料', 'password' => '密码设置', 'email' => '邮箱设置', 'oauth' => '第三方账号');
 				$card_label  = isset($card_labels[$error_card]) ? $card_labels[$error_card] : '安全校验';
 			?>
 			<div class="alert alert-danger py-2 small" style="border-radius:8px;"><?php echo wy_h($error); ?>（<?php echo $card_label; ?>）</div>
@@ -366,6 +416,9 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 			<!-- 密码 -->
 			<div class="card-block">
 				<div class="card-title"><i class="fas fa-key"></i> 修改密码</div>
+				<?php if(!wy_user_has_password($user)): ?>
+				<div class="field-hint">当前账号通过 GitHub 注册，尚未设置登录密码。请通过登录页「忘记密码」使用 GitHub 邮箱设置密码后，即可同时使用社区账号登录。</div>
+				<?php else: ?>
 				<form method="post">
 					<input type="hidden" name="csrf" value="<?php echo wy_h($_SESSION['csrf']); ?>">
 					<input type="hidden" name="action" value="password">
@@ -387,6 +440,7 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 					<button type="submit" class="btn btn-brand">保存新密码</button>
 					<div class="field-hint mt-2">修改后，论坛与禅道将在下次登录时自动同步新密码。</div>
 				</form>
+				<?php endif; ?>
 			</div>
 
 			<!-- 邮箱 -->
@@ -410,6 +464,31 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 					</div>
 					<button type="submit" class="btn btn-brand">认证并保存邮箱</button>
 				</form>
+			</div>
+
+			<!-- 第三方账号 -->
+			<div class="card-block">
+				<div class="card-title"><i class="fab fa-github"></i> 第三方账号</div>
+				<?php if($oauth): ?>
+					<div class="field-hint mb-2">已绑定 GitHub：<b>@<?php echo wy_h($oauth['provider_login']); ?></b>　绑定时间：<?php echo $oauth['bind_time'] ? date('Y-m-d H:i', $oauth['bind_time']) : '—'; ?></div>
+					<form method="post" class="row g-2 align-items-end">
+						<input type="hidden" name="csrf" value="<?php echo wy_h($_SESSION['csrf']); ?>">
+						<input type="hidden" name="action" value="oauth_unbind">
+						<div class="col-8">
+							<label class="form-label" for="unbind_password">当前密码（解绑验证）</label>
+							<input type="password" class="form-control" id="unbind_password" name="unbind_password" required autocomplete="current-password" <?php echo wy_user_has_password($user) ? '' : 'disabled'; ?>>
+							<div class="field-hint"><?php echo wy_user_has_password($user) ? '解绑后该 GitHub 账号将无法登录本账号' : '当前账号未设置密码，无法自助解绑，请联系管理员'; ?></div>
+						</div>
+						<div class="col-4">
+							<button type="submit" class="btn btn-outline-danger w-100" <?php echo wy_user_has_password($user) ? '' : 'disabled'; ?>>解绑 GitHub</button>
+						</div>
+					</form>
+				<?php elseif(wy_github_enabled()): ?>
+					<div class="field-hint mb-2">未绑定 GitHub。绑定后可直接使用 GitHub 登录本账号，不影响原有账号密码登录。</div>
+					<a href="oauth/github_start.php?action=bind" class="btn btn-brand" style="border-radius:8px;"><i class="fab fa-github"></i> 绑定 GitHub</a>
+				<?php else: ?>
+					<div class="field-hint">GitHub 登录暂未启用。</div>
+				<?php endif; ?>
 			</div>
 
 			<div class="panel-footer">

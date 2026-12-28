@@ -876,3 +876,293 @@ function wy_email_code_allowed($uid)
 	$stmt->execute(array($since));
 	return intval($stmt->fetch()['n']) < 50;
 }
+
+// ---------------- GitHub OAuth（第三方登录 / 账号绑定） ----------------
+
+// GitHub 配置读取：统一存 settings（后台可改），键名前缀 oauth_github_
+function wy_github_setting($key, $default = '')
+{
+	return wy_setting('oauth_github_' . $key, $default);
+}
+
+// 是否已配置并启用 GitHub 登录
+function wy_github_enabled()
+{
+	return wy_github_setting('enabled', '0') === '1'
+		&& trim((string)wy_github_setting('client_id', '')) !== ''
+		&& trim((string)wy_github_setting('client_secret', '')) !== '';
+}
+
+function wy_github_callback_url()
+{
+	$url = trim((string)wy_github_setting('callback', ''));
+	return $url !== '' ? $url : wy_base_url() . '/oauth/github_callback.php';
+}
+
+// 生成 GitHub 授权地址（OAuth Web Flow，机密客户端）
+function wy_github_authorize_url($state)
+{
+	$params = array(
+		'client_id' => trim((string)wy_github_setting('client_id', '')),
+		'redirect_uri' => wy_github_callback_url(),
+		'scope' => 'read:user user:email',
+		'state' => (string)$state,
+	);
+	return 'https://github.com/login/oauth/authorize?' . http_build_query($params);
+}
+
+// 轻量 JSON HTTP 请求（GET/POST；$headers 为关联数组）
+function wy_http_json($method, $url, $headers = array(), $body = NULL, $timeout = 10)
+{
+	$hdrs = array('User-Agent: wenyinos-auth/1.0', 'Accept: application/json');
+	foreach($headers as $k => $v) $hdrs[] = $k . ': ' . $v;
+	if(function_exists('curl_init'))
+	{
+		$ch = curl_init($url);
+		$opts = array(
+			CURLOPT_CUSTOMREQUEST => strtoupper($method),
+			CURLOPT_HTTPHEADER => $hdrs,
+			CURLOPT_RETURNTRANSFER => TRUE,
+			CURLOPT_FOLLOWLOCATION => FALSE,
+			CURLOPT_SSL_VERIFYPEER => TRUE,
+			CURLOPT_SSL_VERIFYHOST => 2,
+			CURLOPT_CONNECTTIMEOUT => $timeout,
+			CURLOPT_TIMEOUT => $timeout,
+		);
+		if($body !== NULL)
+		{
+			$opts[CURLOPT_POSTFIELDS] = is_array($body) ? http_build_query($body) : (string)$body;
+		}
+		curl_setopt_array($ch, $opts);
+		$resp = curl_exec($ch);
+		$status = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+		$errno = curl_errno($ch);
+		curl_close($ch);
+		if($errno !== 0 || $resp === FALSE) return array('status' => 0, 'body' => NULL, 'error' => 'network');
+		$data = json_decode((string)$resp, TRUE);
+		return array('status' => $status, 'body' => $data, 'error' => $data === NULL ? 'json' : '');
+	}
+	// curl 不可用时的回退（认证中心环境要求启用 curl，正常不会走到这里）
+	$ctx = stream_context_create(array('http' => array(
+		'method' => strtoupper($method),
+		'header' => implode("\r\n", $hdrs) . "\r\n",
+		'content' => is_array($body) ? http_build_query($body) : (string)$body,
+		'timeout' => $timeout,
+		'follow_location' => 0,
+		'ignore_errors' => TRUE,
+	), 'ssl' => array('verify_peer' => TRUE, 'verify_peer_name' => TRUE)));
+	$resp = @file_get_contents($url, FALSE, $ctx);
+	if($resp === FALSE) return array('status' => 0, 'body' => NULL, 'error' => 'network');
+	$data = json_decode((string)$resp, TRUE);
+	return array('status' => 200, 'body' => $data, 'error' => $data === NULL ? 'json' : '');
+}
+
+// 用授权码换取 GitHub access_token（失败返回 NULL）
+function wy_github_exchange_token($code)
+{
+	$res = wy_http_json('POST', 'https://github.com/login/oauth/access_token', array(), array(
+		'client_id' => trim((string)wy_github_setting('client_id', '')),
+		'client_secret' => trim((string)wy_github_setting('client_secret', '')),
+		'code' => (string)$code,
+		'redirect_uri' => wy_github_callback_url(),
+	));
+	if($res['error'] !== '' || intval($res['status']) !== 200 || !is_array($res['body'])) return NULL;
+	if(!empty($res['body']['error'])) return NULL;
+	$token = isset($res['body']['access_token']) ? (string)$res['body']['access_token'] : '';
+	return $token !== '' ? $token : NULL;
+}
+
+function wy_github_api_get($path, $token)
+{
+	$res = wy_http_json('GET', 'https://api.github.com' . $path, array(
+		'Authorization' => 'Bearer ' . (string)$token,
+		'X-GitHub-Api-Version' => '2022-11-28',
+	));
+	if($res['error'] !== '' || intval($res['status']) !== 200 || !is_array($res['body'])) return NULL;
+	return $res['body'];
+}
+
+// 读取 GitHub 用户基础资料
+function wy_github_profile($token)
+{
+	$u = wy_github_api_get('/user', $token);
+	if(!$u || empty($u['id']) || empty($u['login'])) return NULL;
+	return array(
+		'id' => (string)$u['id'],
+		'login' => (string)$u['login'],
+		'name' => isset($u['name']) ? (string)$u['name'] : '',
+		'avatar_url' => isset($u['avatar_url']) ? (string)$u['avatar_url'] : '',
+	);
+}
+
+// 读取 GitHub primary + verified 邮箱（需 user:email scope）
+function wy_github_primary_email($token)
+{
+	$emails = wy_github_api_get('/user/emails', $token);
+	if(!is_array($emails)) return '';
+	foreach($emails as $e)
+	{
+		if(!empty($e['primary']) && !empty($e['verified']) && !empty($e['email']))
+		{
+			return strtolower(trim((string)$e['email']));
+		}
+	}
+	return '';
+}
+
+// OAuth state：一次性、10 分钟有效，存 session
+function wy_oauth_state_begin($action, $uid = 0, $ticket_id = 0)
+{
+	$state = wy_rand_hex(32);
+	$_SESSION['wy_oauth_state'] = array(
+		'state' => $state,
+		'action' => (string)$action,
+		'uid' => intval($uid),
+		'ticket_id' => intval($ticket_id),
+		'expire' => time() + 600,
+	);
+	return $state;
+}
+
+function wy_oauth_state_take($state)
+{
+	if(empty($_SESSION['wy_oauth_state'])) return NULL;
+	$s = $_SESSION['wy_oauth_state'];
+	unset($_SESSION['wy_oauth_state']);
+	if(empty($s['state']) || !hash_equals((string)$s['state'], (string)$state)) return NULL;
+	if(intval($s['expire']) < time()) return NULL;
+	return $s;
+}
+
+// 绑定关系查询
+function wy_oauth_find($provider_uid, $provider = 'github')
+{
+	$stmt = wy_db()->prepare('SELECT * FROM user_oauth WHERE provider = ? AND provider_uid = ? LIMIT 1');
+	$stmt->execute(array($provider, (string)$provider_uid));
+	return $stmt->fetch();
+}
+
+function wy_oauth_get($uid, $provider = 'github')
+{
+	$stmt = wy_db()->prepare('SELECT * FROM user_oauth WHERE uid = ? AND provider = ? LIMIT 1');
+	$stmt->execute(array(intval($uid), $provider));
+	return $stmt->fetch();
+}
+
+function wy_oauth_bind_user($uid, $provider, $provider_uid, $login, $avatar)
+{
+	$stmt = wy_db()->prepare('INSERT INTO user_oauth (uid, provider, provider_uid, provider_login, avatar_url, bind_time, last_login) VALUES (?, ?, ?, ?, ?, ?, ?)');
+	$stmt->execute(array(intval($uid), (string)$provider, (string)$provider_uid, (string)$login, (string)$avatar, time(), time()));
+}
+
+function wy_oauth_touch($uid, $profile, $provider = 'github')
+{
+	$stmt = wy_db()->prepare('UPDATE user_oauth SET provider_login = ?, avatar_url = ?, last_login = ? WHERE uid = ? AND provider = ?');
+	$stmt->execute(array((string)$profile['login'], (string)$profile['avatar_url'], time(), intval($uid), (string)$provider));
+}
+
+function wy_oauth_unbind_user($uid, $provider = 'github')
+{
+	$stmt = wy_db()->prepare('DELETE FROM user_oauth WHERE uid = ? AND provider = ?');
+	$stmt->execute(array(intval($uid), (string)$provider));
+	return $stmt->rowCount();
+}
+
+// 用户名冲突检测（仅按 username）
+function wy_username_taken($username)
+{
+	$stmt = wy_db()->prepare('SELECT uid FROM users WHERE username = ? LIMIT 1');
+	$stmt->execute(array((string)$username));
+	return (bool)$stmt->fetch();
+}
+
+// 由 GitHub login 生成合法且唯一的社区用户名
+function wy_oauth_unique_username($login)
+{
+	$base = preg_replace('/[^A-Za-z0-9_.]/', '_', (string)$login);
+	$base = trim($base, '.');
+	if($base === '') $base = 'gh_user';
+	if(!preg_match('/^[A-Za-z0-9_]/', $base)) $base = 'gh_' . $base;
+	if(strlen($base) < 2) $base .= '_gh';
+	$base = substr($base, 0, 32);
+	$reserved = array('guest', 'admin', 'root', 'system');
+	if(in_array(strtolower($base), $reserved, TRUE)) $base = substr($base, 0, 28) . '_gh';
+	$candidate = $base;
+	$i = 1;
+	while(wy_username_taken($candidate))
+	{
+		$suffix = $i === 1 ? '_gh' : '_gh' . $i;
+		$candidate = substr($base, 0, max(1, 32 - strlen($suffix))) . $suffix;
+		$i++;
+		if($i > 99)
+		{
+			$candidate = 'gh_' . wy_rand_hex(8);
+			break;
+		}
+	}
+	return $candidate;
+}
+
+// 自动注册标准 users 账号（GitHub 已验证邮箱；默认组由后台配置）
+// 返回 array('uid' => int, 'error' => '')
+function wy_oauth_create_user($profile, $email)
+{
+	$email = strtolower(trim((string)$email));
+	$group = intval(wy_github_setting('group', '4'));
+	$gStmt = wy_db()->prepare('SELECT id, name FROM groups WHERE id = ? LIMIT 1');
+	$gStmt->execute(array($group));
+	$gRow = $gStmt->fetch();
+	if(!$gRow || $gRow['name'] === wy_config('super_group')) $group = 4;
+
+	$username = wy_oauth_unique_username(isset($profile['login']) ? $profile['login'] : '');
+	$realname = mb_substr($profile['name'] !== '' ? $profile['name'] : $profile['login'], 0, 60, 'UTF-8');
+	$pdo = wy_db();
+	try {
+		$pdo->beginTransaction();
+		$stmt = $pdo->prepare('INSERT INTO users (username, password, email, realname, status, verified, create_date) VALUES (?, ?, ?, ?, 1, 1, ?)');
+		$stmt->execute(array($username, '!oauth!' . wy_rand_hex(16), $email, $realname, time()));
+		$uid = intval($pdo->lastInsertId());
+
+		$stmt = $pdo->prepare('INSERT IGNORE INTO user_group (uid, group_id) VALUES (?, ?)');
+		$stmt->execute(array($uid, $group));
+		wy_expand_user_apps($uid);
+		wy_oauth_bind_user($uid, 'github', $profile['id'], $profile['login'], $profile['avatar_url']);
+		$pdo->commit();
+		return array('uid' => $uid, 'error' => '');
+	} catch(PDOException $e) {
+		if($pdo->inTransaction()) $pdo->rollBack();
+		$msg = $e->getMessage();
+		if(stripos($msg, 'Duplicate entry') !== FALSE && stripos($msg, 'email') !== FALSE)
+		{
+			return array('uid' => 0, 'error' => 'email_exists');
+		}
+		error_log('[wyauth] oauth create user failed: ' . $msg);
+		return array('uid' => 0, 'error' => 'failed');
+	}
+}
+
+// 判断账号是否有可用于验证的密码（排除 OAuth 占位与空密码）
+function wy_user_has_password($user)
+{
+	$stored = (string)$user['password'];
+	if($stored === '' || strncmp($stored, '!oauth!', 7) === 0) return FALSE;
+	return strlen($stored) === 32 || strncmp($stored, '$2', 2) === 0;
+}
+
+// OAuth 操作限速（按 IP + action 计数）
+function wy_oauth_rate_limited($action, $limit, $window)
+{
+	$stmt = wy_db()->prepare('SELECT COUNT(*) AS n FROM audit_log WHERE action = ? AND ip = ? AND date > ?');
+	$stmt->execute(array((string)$action, wy_client_ip(), time() - intval($window)));
+	return intval($stmt->fetch()['n']) >= intval($limit);
+}
+
+// 统一错误跳转（错误码白名单，防任意文本注入；$target=profile 用于已登录的绑定场景）
+function wy_oauth_redirect_error($code, $target = 'login')
+{
+	$allowed = array('disabled', 'state', 'denied', 'unbound', 'conflict', 'bound', 'email_exists', 'no_email', 'rate', 'unverified', 'disabled_account', 'switch', 'invalid', 'failed');
+	if(!in_array($code, $allowed, TRUE)) $code = 'failed';
+	$page = $target === 'profile' ? '../profile.php' : '../login.php';
+	header('Location: ' . $page . '?oauth_error=' . rawurlencode($code));
+	exit;
+}

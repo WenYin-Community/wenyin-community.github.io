@@ -500,17 +500,19 @@ body { min-height: 100%; margin: 0; font-family: -apple-system, "Segoe UI", "Not
 				<div class="card-title"><i class="fab fa-github"></i> 第三方账号</div>
 				<?php if($oauth): ?>
 					<div class="field-hint mb-2">已绑定 GitHub：<b>@<?php echo wy_h($oauth['provider_login']); ?></b>　绑定时间：<?php echo $oauth['bind_time'] ? date('Y-m-d H:i', $oauth['bind_time']) : '—'; ?></div>
-					<form method="post" class="row g-2 align-items-end">
+					<form method="post">
 						<input type="hidden" name="csrf" value="<?php echo wy_h($_SESSION['csrf']); ?>">
 						<input type="hidden" name="action" value="oauth_unbind">
-						<div class="col-8">
-							<label class="form-label" for="unbind_password">当前密码（解绑验证）</label>
-							<input type="password" class="form-control" id="unbind_password" name="unbind_password" required autocomplete="current-password" <?php echo wy_user_has_password($user) ? '' : 'disabled'; ?>>
-							<div class="field-hint"><?php echo wy_user_has_password($user) ? '解绑后该 GitHub 账号将无法登录本账号' : '当前账号未设置密码，无法自助解绑，请联系管理员'; ?></div>
+						<div class="row g-2 align-items-end">
+							<div class="col-8">
+								<label class="form-label" for="unbind_password">当前密码（解绑验证）</label>
+								<input type="password" class="form-control" id="unbind_password" name="unbind_password" required autocomplete="current-password" <?php echo wy_user_has_password($user) ? '' : 'disabled'; ?>>
+							</div>
+							<div class="col-4">
+								<button type="submit" class="btn btn-outline-danger w-100" <?php echo wy_user_has_password($user) ? '' : 'disabled'; ?>>解绑 GitHub</button>
+							</div>
 						</div>
-						<div class="col-4">
-							<button type="submit" class="btn btn-outline-danger w-100" <?php echo wy_user_has_password($user) ? '' : 'disabled'; ?>>解绑 GitHub</button>
-						</div>
+						<div class="field-hint mt-1"><?php echo wy_user_has_password($user) ? '解绑后该 GitHub 账号将无法登录本账号' : '当前账号未设置密码，无法自助解绑，请联系管理员'; ?></div>
 					</form>
 				<?php elseif(wy_github_enabled()): ?>
 					<div class="field-hint mb-2">未绑定 GitHub。绑定后可直接使用 GitHub 登录本账号，不影响原有账号密码登录。</div>

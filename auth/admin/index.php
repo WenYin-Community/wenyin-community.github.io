@@ -103,44 +103,106 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 $users = wy_db()->query('SELECT * FROM users ORDER BY uid ASC')->fetchAll();
 $all_groups = wy_db()->query('SELECT * FROM groups ORDER BY sort ASC, id ASC')->fetchAll();
 
-admin_header('用户管理');
+$stat_total = count($users);
+$stat_active = 0;
+$stat_pending = 0;
+$stat_disabled = 0;
+foreach($users as $u)
+{
+	if(intval($u['status']) === 1) $stat_active++;
+	else $stat_disabled++;
+	if(intval($u['verified']) !== 1) $stat_pending++;
+}
+
+admin_header('用户管理', '管理社区账号、组权限与账号验证状态');
 ?>
 
 <?php if($notice): ?><div class="alert alert-success py-2"><?php echo wy_h($notice); ?></div><?php endif; ?>
 <?php if($error): ?><div class="alert alert-danger py-2"><?php echo wy_h($error); ?></div><?php endif; ?>
 
+<div class="row g-3 mb-4">
+	<div class="col-6 col-xl-3">
+		<div class="stat-card d-flex align-items-start">
+			<div><div class="stat-value"><?php echo $stat_total; ?></div><div class="stat-label">用户总数</div></div>
+			<div class="stat-icon ms-auto"><i class="fas fa-users"></i></div>
+		</div>
+	</div>
+	<div class="col-6 col-xl-3">
+		<div class="stat-card d-flex align-items-start">
+			<div><div class="stat-value"><?php echo $stat_active; ?></div><div class="stat-label">正常账号</div></div>
+			<div class="stat-icon ms-auto"><i class="fas fa-circle-check"></i></div>
+		</div>
+	</div>
+	<div class="col-6 col-xl-3">
+		<div class="stat-card d-flex align-items-start">
+			<div><div class="stat-value"><?php echo $stat_pending; ?></div><div class="stat-label">待验证</div></div>
+			<div class="stat-icon ms-auto"><i class="fas fa-hourglass-half"></i></div>
+		</div>
+	</div>
+	<div class="col-6 col-xl-3">
+		<div class="stat-card d-flex align-items-start">
+			<div><div class="stat-value"><?php echo $stat_disabled; ?></div><div class="stat-label">禁用账号</div></div>
+			<div class="stat-icon ms-auto"><i class="fas fa-ban"></i></div>
+		</div>
+	</div>
+</div>
+
 <div class="card mb-4">
+	<div class="card-header"><i class="fas fa-user-plus card-title-icon"></i>创建用户</div>
 	<div class="card-body">
-		<h6 class="mb-3"><i class="fas fa-user-plus"></i> 创建用户</h6>
-		<form method="post" class="row g-2 align-items-end">
+		<form method="post" class="row g-3">
 			<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 			<input type="hidden" name="action" value="create">
-			<div class="col-md-2"><label class="form-label small">用户名</label><input class="form-control form-control-sm" name="username" required></div>
-			<div class="col-md-2"><label class="form-label small">邮箱（可空）</label><input class="form-control form-control-sm" name="email" type="email"></div>
-			<div class="col-md-2"><label class="form-label small">姓名（可空）</label><input class="form-control form-control-sm" name="realname"></div>
-			<div class="col-md-2"><label class="form-label small">初始密码</label><input class="form-control form-control-sm" name="password" required minlength="8"></div>
 			<div class="col-md-3">
-				<label class="form-label small">加入组（可多选）</label>
-				<div class="d-flex flex-wrap gap-2">
-				<?php foreach($all_groups as $g): ?>
-					<div class="form-check form-check-inline me-0">
+				<label class="form-label" for="new_username">用户名</label>
+				<input class="form-control form-control-sm" id="new_username" name="username" required>
+			</div>
+			<div class="col-md-3">
+				<label class="form-label" for="new_email">邮箱（可空）</label>
+				<input class="form-control form-control-sm" id="new_email" name="email" type="email">
+			</div>
+			<div class="col-md-3">
+				<label class="form-label" for="new_realname">姓名（可空）</label>
+				<input class="form-control form-control-sm" id="new_realname" name="realname">
+			</div>
+			<div class="col-md-3">
+				<label class="form-label" for="new_password">初始密码</label>
+				<input class="form-control form-control-sm" id="new_password" name="password" type="password" required minlength="8" autocomplete="new-password">
+			</div>
+			<div class="col-12">
+				<label class="form-label">加入组（可多选）</label>
+				<div class="choice-grid">
+					<?php foreach($all_groups as $g): ?>
+					<label class="choice-item" for="cg<?php echo intval($g['id']); ?>">
 						<input class="form-check-input" type="checkbox" name="groups[]" value="<?php echo intval($g['id']); ?>" id="cg<?php echo intval($g['id']); ?>">
-						<label class="form-check-label small" for="cg<?php echo intval($g['id']); ?>"><?php echo wy_h($g['name']); ?></label>
-					</div>
-				<?php endforeach; ?>
+						<span><?php echo wy_h($g['name']); ?></span>
+					</label>
+					<?php endforeach; ?>
 				</div>
 			</div>
-			<div class="col-md-1"><button class="btn btn-sm btn-brand text-white w-100">创建</button></div>
+			<div class="col-12 d-flex justify-content-end">
+				<button class="btn btn-sm btn-brand text-white px-3">创建用户</button>
+			</div>
 		</form>
 	</div>
 </div>
 
 <div class="card">
-	<div class="card-body p-0">
-		<table class="table table-hover mb-0 align-middle">
-			<thead class="table-light">
+	<div class="card-header d-flex align-items-center justify-content-between">
+		<span><i class="fas fa-list card-title-icon"></i>用户列表</span>
+		<span class="text-muted small">共 <?php echo $stat_total; ?> 人</span>
+	</div>
+	<div class="table-responsive">
+		<table class="table table-hover align-middle mb-0">
+			<thead>
 				<tr>
-					<th class="ps-3">UID</th><th>用户名</th><th>姓名</th><th>邮箱</th><th>组</th><th>可访问站点</th><th>状态</th><th>验证</th><th>最后登录</th><th class="text-end pe-3">操作</th>
+					<th class="ps-3">用户</th>
+					<th>姓名 / 邮箱</th>
+					<th>所属组</th>
+					<th>站点准入</th>
+					<th>状态 / 验证</th>
+					<th>最后登录</th>
+					<th class="text-end pe-3">操作</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -149,37 +211,45 @@ admin_header('用户管理');
 				$uapps = wy_user_apps($u['uid']);
 			?>
 				<tr>
-					<td class="ps-3"><?php echo intval($u['uid']); ?></td>
-					<td><a href="users.php?uid=<?php echo intval($u['uid']); ?>"><?php echo wy_h($u['username']); ?></a></td>
-					<td><?php echo wy_h($u['realname']); ?></td>
-					<td class="small"><?php echo wy_h((string)$u['email']); ?></td>
+					<td class="ps-3">
+						<div class="fw-semibold"><a href="users.php?uid=<?php echo intval($u['uid']); ?>" class="text-decoration-none"><?php echo wy_h($u['username']); ?></a></div>
+						<div class="text-muted small">UID <?php echo intval($u['uid']); ?></div>
+					</td>
+					<td class="small">
+						<div><?php echo wy_h($u['realname']) ?: '<span class="text-muted">—</span>'; ?></div>
+						<div class="text-muted"><?php echo wy_h((string)$u['email']) ?: '—'; ?></div>
+					</td>
 					<td class="small"><?php foreach($ugs as $g): ?><span class="badge badge-g"><?php echo wy_h($g['name']); ?></span><?php endforeach; ?></td>
 					<td class="small"><?php echo $uapps ? wy_h(implode('、', $uapps)) : '<span class="text-muted">无</span>'; ?></td>
-					<td><?php echo intval($u['status']) === 1 ? '<span class="text-success">正常</span>' : '<span class="text-danger">禁用</span>'; ?></td>
-					<td><?php echo intval($u['verified']) === 1 ? '<span class="text-success">已验证</span>' : '<span class="text-warning">待验证</span>'; ?></td>
-					<td class="small text-muted"><?php echo $u['last_login'] ? date('Y-m-d H:i', $u['last_login']) : '—'; ?></td>
+					<td class="small">
+						<?php if(intval($u['status']) === 1): ?><span class="badge text-bg-success">正常</span><?php else: ?><span class="badge text-bg-danger">禁用</span><?php endif; ?>
+						<?php if(intval($u['verified']) === 1): ?><span class="badge text-bg-light">已验证</span><?php else: ?><span class="badge text-bg-warning">待验证</span><?php endif; ?>
+					</td>
+					<td class="small text-muted text-nowrap"><?php echo $u['last_login'] ? date('Y-m-d H:i', $u['last_login']) : '—'; ?></td>
 					<td class="text-end pe-3">
-						<?php if(intval($u['verified']) !== 1): ?>
-						<form method="post" class="d-inline" onsubmit="return confirm('确认为该用户通过验证？');">
-							<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
-							<input type="hidden" name="action" value="verify">
-							<input type="hidden" name="uid" value="<?php echo intval($u['uid']); ?>">
-							<button class="btn btn-sm btn-brand text-white">通过验证</button>
-						</form>
-						<?php endif; ?>
-						<form method="post" class="d-inline" onsubmit="return confirm('确认操作？');">
-							<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
-							<input type="hidden" name="action" value="toggle">
-							<input type="hidden" name="uid" value="<?php echo intval($u['uid']); ?>">
-							<button class="btn btn-sm btn-outline-secondary"><?php echo intval($u['status']) === 1 ? '禁用' : '启用'; ?></button>
-						</form>
-						<form method="post" class="d-inline" onsubmit="var p = prompt('输入新密码（8-64 位，含字母和数字）'); if(!p) return false; this.newpassword.value = p; return true;">
-							<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
-							<input type="hidden" name="action" value="resetpw">
-							<input type="hidden" name="uid" value="<?php echo intval($u['uid']); ?>">
-							<input type="hidden" name="newpassword" value="">
-							<button class="btn btn-sm btn-outline-secondary">重置密码</button>
-						</form>
+						<div class="d-flex flex-wrap gap-1 justify-content-end">
+							<?php if(intval($u['verified']) !== 1): ?>
+							<form method="post" class="d-inline" onsubmit="return confirm('确认为该用户通过验证？');">
+								<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+								<input type="hidden" name="action" value="verify">
+								<input type="hidden" name="uid" value="<?php echo intval($u['uid']); ?>">
+								<button class="btn btn-sm btn-brand text-white">通过验证</button>
+							</form>
+							<?php endif; ?>
+							<form method="post" class="d-inline" onsubmit="return confirm('确认操作？');">
+								<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+								<input type="hidden" name="action" value="toggle">
+								<input type="hidden" name="uid" value="<?php echo intval($u['uid']); ?>">
+								<button class="btn btn-sm btn-outline-secondary"><?php echo intval($u['status']) === 1 ? '禁用' : '启用'; ?></button>
+							</form>
+							<form method="post" class="d-inline" onsubmit="var p = prompt('输入新密码（8-64 位，含字母和数字）'); if(!p) return false; this.newpassword.value = p; return true;">
+								<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+								<input type="hidden" name="action" value="resetpw">
+								<input type="hidden" name="uid" value="<?php echo intval($u['uid']); ?>">
+								<input type="hidden" name="newpassword" value="">
+								<button class="btn btn-sm btn-outline-secondary">重置密码</button>
+							</form>
+						</div>
 					</td>
 				</tr>
 			<?php endforeach; ?>

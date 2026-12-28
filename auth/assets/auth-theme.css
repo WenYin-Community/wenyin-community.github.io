@@ -1,0 +1,295 @@
+/* ============================================================
+   玟茵开源社区 · 认证系统主题
+   与主页 assets/css/style.css 共用设计语言：
+   紫色渐变 / 暖白页面底 / 16-22px 圆角 / 柔和紫阴影 / Noto Sans SC
+   ============================================================ */
+
+@font-face { font-family: 'Questrial'; src: url('../../assets/lib/fonts/questrial-latin-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Noto Sans SC'; src: url('../../assets/lib/fonts/noto-sans-sc-300.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Noto Sans SC'; src: url('../../assets/lib/fonts/noto-sans-sc-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Noto Sans SC'; src: url('../../assets/lib/fonts/noto-sans-sc-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Noto Sans SC'; src: url('../../assets/lib/fonts/noto-sans-sc-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+	--purple-primary: #6f42c1;
+	--purple-dark: #4a2c82;
+	--purple-deep: #3b2266;
+	--gradient-hero: linear-gradient(160deg, #4a2c82 0%, #6f42c1 50%, #8b5fd6 100%);
+	--page-bg: #fcfafd;
+	--card-bg-warm: #f6f2fa;
+	--text-ink: #2d2140;
+	--text-body: #504a5e;
+	--text-muted-purple: #6b5b8a;
+	--border-soft: #e5ddf0;
+	--font-display: 'Questrial', 'Noto Sans SC', sans-serif;
+	--font-body: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--radius-sm: 10px;
+	--card-radius: 16px;
+	--radius-lg: 22px;
+	--shadow-card: 0 4px 20px rgba(74, 44, 130, 0.05), 0 1px 2px rgba(74, 44, 130, 0.04);
+	--shadow-soft: 0 14px 36px rgba(74, 44, 130, 0.08), 0 2px 8px rgba(74, 44, 130, 0.04);
+}
+
+body {
+	font-family: var(--font-body);
+}
+
+/* ── 品牌侧与页面标题 ── */
+.brand-side {
+	background: var(--gradient-hero) !important;
+}
+.brand-title {
+	font-family: var(--font-display);
+	font-weight: 600;
+	letter-spacing: .08em;
+}
+.brand-sub {
+	letter-spacing: .06em;
+}
+.sys-name {
+	font-family: var(--font-display);
+	font-weight: 600;
+	color: var(--text-ink);
+	letter-spacing: .04em;
+}
+.welcome {
+	color: var(--text-muted-purple);
+}
+
+/* ── 面板 / 卡片 ── */
+.panel-page {
+	background: var(--page-bg);
+}
+.panel-side {
+	background: transparent !important;
+}
+.card-block {
+	background: #fff;
+	border-color: var(--border-soft) !important;
+	border-radius: var(--card-radius) !important;
+	box-shadow: var(--shadow-card);
+}
+.card-title {
+	color: var(--text-ink);
+}
+.card-title i {
+	color: var(--purple-primary);
+}
+.info-row {
+	border-bottom-color: var(--border-soft);
+}
+.info-row .k {
+	color: var(--text-muted-purple);
+}
+.info-row .v {
+	color: var(--text-ink);
+}
+.tag {
+	background: var(--card-bg-warm);
+	color: var(--purple-primary);
+}
+.no-site,
+.ref-notice {
+	background: var(--card-bg-warm);
+	border-color: var(--border-soft);
+	color: var(--text-muted-purple);
+}
+.ref-notice b {
+	color: var(--text-ink);
+}
+.ref-notice a {
+	color: var(--purple-primary);
+}
+
+/* ── 站点卡片 ── */
+.site-card {
+	border-color: var(--border-soft);
+	border-radius: var(--card-radius);
+	color: var(--text-ink);
+}
+.site-card:hover {
+	border-color: rgba(111, 66, 193, .35);
+	box-shadow: var(--shadow-hover);
+	color: var(--purple-dark);
+}
+.site-card .sc-icon {
+	background: var(--card-bg-warm);
+	color: var(--purple-primary);
+	border-radius: 12px;
+}
+.site-card .sc-desc {
+	color: var(--text-muted-purple);
+}
+
+/* ── 表单与按钮 ── */
+.form-control, .form-select {
+	border-radius: var(--radius-sm);
+	border-color: var(--border-soft);
+}
+.form-control:focus, .form-select:focus {
+	border-color: var(--purple-primary);
+	box-shadow: 0 0 0 3px rgba(111, 66, 193, .12);
+}
+.form-label {
+	color: var(--text-body);
+}
+.btn-brand {
+	background: var(--purple-primary);
+	border-color: var(--purple-primary);
+	border-radius: var(--radius-sm);
+	color: #fff;
+}
+.btn-brand:hover {
+	background: var(--purple-dark);
+	border-color: var(--purple-dark);
+	color: #fff;
+	transform: translateY(-1px);
+	box-shadow: 0 8px 20px rgba(111, 66, 193, .22);
+}
+.btn-logout {
+	border-radius: var(--radius-sm);
+	border-color: var(--border-soft);
+	color: var(--text-body);
+}
+.btn-logout:hover {
+	border-color: var(--purple-primary);
+	color: var(--purple-dark);
+}
+.panel-footer {
+	border-top-color: var(--border-soft);
+	color: var(--text-muted-purple);
+}
+.panel-footer a {
+	color: var(--purple-primary);
+}
+
+/* ── 后台组件（主页同款）── */
+.admin-title {
+	font-family: var(--font-display);
+}
+.admin-navbar {
+	background: rgba(255, 255, 255, .92) !important;
+	backdrop-filter: blur(18px) saturate(160%);
+	-webkit-backdrop-filter: blur(18px) saturate(160%);
+	box-shadow: 0 1px 0 var(--border-soft), 0 8px 28px rgba(74, 44, 130, .06);
+}
+[data-theme="dark"] .admin-navbar {
+	background: rgba(18, 13, 29, .92) !important;
+	box-shadow: 0 1px 0 var(--border-soft), 0 8px 28px rgba(0, 0, 0, .36);
+}
+.card-header {
+	background: var(--card-bg-warm);
+	border-bottom-color: var(--border-soft);
+}
+.stat-card {
+	border-color: var(--border-soft);
+	border-radius: var(--card-radius);
+	box-shadow: var(--shadow-card);
+}
+.group-card .card-header {
+	background: var(--card-bg-warm);
+}
+.badge-g {
+	background: var(--card-bg-warm);
+	color: var(--purple-primary);
+}
+.badge-soft {
+	background: #f5f3f9;
+	color: var(--text-muted-purple);
+}
+.table > thead th {
+	background: var(--card-bg-warm);
+	color: var(--text-muted-purple);
+}
+[data-theme="dark"] .badge-soft {
+	background: #241b36;
+	color: var(--text-body);
+}
+[data-theme="dark"] .stat-card {
+	background: #1c152b;
+	border-color: var(--border-soft);
+}
+
+/* ── 暗色主题（与主页一致）── */
+[data-theme="dark"] {
+	color-scheme: dark;
+	--purple-primary: #a580f2;
+	--purple-dark: #8a5ee6;
+	--purple-deep: #c4b0ff;
+	--gradient-hero: linear-gradient(160deg, #1b1033 0%, #311d5c 52%, #4c2d87 100%);
+	--page-bg: #120d1d;
+	--card-bg-warm: #1c152b;
+	--text-ink: #f1ecf9;
+	--text-body: #c9c0dc;
+	--text-muted-purple: #9d90b8;
+	--border-soft: #30254a;
+	--shadow-card: 0 6px 24px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.22);
+	--shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.36), 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+[data-theme="dark"] body,
+[data-theme="dark"] .panel-page {
+	background: var(--page-bg);
+	color: var(--text-body);
+}
+[data-theme="dark"] .panel-side {
+	background: transparent !important;
+}
+[data-theme="dark"] .card-block {
+	background: var(--card-bg-warm) !important;
+	border-color: var(--border-soft) !important;
+	box-shadow: var(--shadow-card);
+}
+[data-theme="dark"] .card-title,
+[data-theme="dark"] .card-title i,
+[data-theme="dark"] .info-row .v {
+	color: var(--text-ink);
+}
+[data-theme="dark"] .info-row .k,
+[data-theme="dark"] .site-card .sc-desc {
+	color: var(--text-muted-purple);
+}
+[data-theme="dark"] .site-card {
+	border-color: var(--border-soft);
+	color: var(--text-ink);
+}
+[data-theme="dark"] .site-card:hover {
+	border-color: var(--purple-primary);
+	color: var(--purple-deep);
+}
+[data-theme="dark"] .site-card .sc-icon {
+	background: rgba(165, 128, 242, .16);
+	color: var(--purple-primary);
+}
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select {
+	background: #181226;
+	border-color: var(--border-soft);
+	color: var(--text-ink);
+}
+[data-theme="dark"] .form-control:focus,
+[data-theme="dark"] .form-select:focus {
+	border-color: var(--purple-primary);
+	box-shadow: 0 0 0 3px rgba(165, 128, 242, .18);
+}
+[data-theme="dark"] .btn-brand {
+	background: #7347c9;
+	border-color: #7347c9;
+}
+[data-theme="dark"] .btn-brand:hover {
+	background: #865cd6;
+	border-color: #865cd6;
+}
+[data-theme="dark"] .panel-footer {
+	border-top-color: var(--border-soft);
+}
+[data-theme="dark"] .ref-notice {
+	background: rgba(165, 128, 242, .12);
+	border-color: #4a3a70;
+	color: #d6c6ff;
+}
+[data-theme="dark"] .ref-notice b {
+	color: var(--text-ink);
+}
+[data-theme="dark"] .ref-notice a {
+	color: var(--purple-deep);
+}

@@ -103,33 +103,8 @@ foreach(wy_db()->query('SELECT group_id, COUNT(*) AS n FROM user_group GROUP BY 
 	$member_counts[intval($row['group_id'])] = intval($row['n']);
 }
 
-admin_header('组管理');
+admin_header('组管理', '管理组权限、站点准入与分站角色映射');
 ?>
-
-<style>
-.group-card { border: 1px solid #e8e2f5; border-radius: 12px; }
-.group-card .card-header { background: #faf8ff; border-bottom: 1px solid #eee8fa; padding: 14px 18px; }
-.group-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.group-name { font-size: 16px; font-weight: 600; color: #2d2640; }
-.group-meta { font-size: 12px; color: #8a81a3; }
-.badge-g { background: #f0eafc; color: #6d4bb8; font-weight: 500; }
-.badge-soft { background: #f5f3f9; color: #6f6784; font-weight: 500; }
-.section-label { font-size: 12px; font-weight: 600; color: #6d4bb8; letter-spacing: .4px; margin-bottom: 8px; }
-.app-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.app-check { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #e3ddf0; border-radius: 8px; background: #fff; font-size: 13px; color: #5c5470; cursor: pointer; margin: 0; }
-.app-check:hover { border-color: #b7a5dd; background: #faf8ff; }
-.field-hint { font-size: 11px; color: #9a91b0; margin-top: 4px; }
-.group-footer { border-top: 1px solid #f0ebfa; margin-top: 16px; padding-top: 12px; }
-.new-group-card { border-style: dashed; }
-[data-theme="dark"] .group-card .card-header { background: #201831; border-color: #30254a; }
-[data-theme="dark"] .group-name { color: #f1ecf9; }
-[data-theme="dark"] .badge-soft { background: #241b36; color: #c9c0dc; }
-[data-theme="dark"] .app-check { background: #181226; border-color: #30254a; color: #c9c0dc; }
-[data-theme="dark"] .app-check:hover { border-color: #a580f2; background: #201831; }
-[data-theme="dark"] .group-footer { border-color: #30254a; }
-[data-theme="dark"] .field-hint { color: #9d90b8; }
-@media (max-width: 767px) { .group-card .card-header { padding: 12px 14px; } }
-</style>
 
 <?php if($notice): ?><div class="alert alert-success py-2"><?php echo wy_h($notice); ?></div><?php endif; ?>
 <?php if($error): ?><div class="alert alert-danger py-2"><?php echo wy_h($error); ?></div><?php endif; ?>

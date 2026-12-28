@@ -1,5 +1,5 @@
 <?php
-// wenyinos 认证中心 · 后台：系统设置（邮件 SMTP / 自助注册）
+// wenyinos 认证中心 · 后台：系统设置（邮件 SMTP / 自助注册 / GitHub 登录 / 人机验证）
 require __DIR__ . '/_layout.php';
 
 $notice = '';
@@ -129,25 +129,28 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 
 $groups = wy_db()->query('SELECT * FROM groups ORDER BY sort ASC, id ASC')->fetchAll();
 
-admin_header('系统设置');
+admin_header('系统设置', '统一管理邮件、注册、GitHub 登录与人机验证配置');
 ?>
 
 <?php if($notice): ?><div class="alert alert-success py-2"><?php echo wy_h($notice); ?></div><?php endif; ?>
 <?php if($error): ?><div class="alert alert-danger py-2"><?php echo wy_h($error); ?></div><?php endif; ?>
 
-<div class="row">
-	<div class="col-lg-6">
-		<div class="card mb-4">
+<div class="row g-4">
+	<div class="col-xl-6">
+		<div class="card h-100">
+			<div class="card-header d-flex align-items-center justify-content-between">
+				<span><i class="fas fa-envelope card-title-icon"></i>邮件设置（SMTP）</span>
+				<span class="badge <?php echo wy_setting('smtp_host', '') !== '' ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?php echo wy_setting('smtp_host', '') !== '' ? '已配置' : '未配置'; ?></span>
+			</div>
 			<div class="card-body">
-				<h6 class="mb-3"><i class="fas fa-envelope"></i> 邮件设置（SMTP · 用于找回密码等通知）</h6>
 				<form method="post">
 					<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 					<input type="hidden" name="action" value="save_mail">
-					<div class="row g-2">
-						<div class="col-8"><label class="form-label small">SMTP 服务器</label><input class="form-control form-control-sm" name="smtp_host" value="<?php echo wy_h(wy_setting('smtp_host', '')); ?>" placeholder="smtp.exmail.qq.com"></div>
-						<div class="col-4"><label class="form-label small">端口</label><input class="form-control form-control-sm" name="smtp_port" value="<?php echo wy_h(wy_setting('smtp_port', '465')); ?>"></div>
+					<div class="row g-3">
+						<div class="col-8"><label class="form-label">SMTP 服务器</label><input class="form-control form-control-sm" name="smtp_host" value="<?php echo wy_h(wy_setting('smtp_host', '')); ?>" placeholder="smtp.exmail.qq.com"></div>
+						<div class="col-4"><label class="form-label">端口</label><input class="form-control form-control-sm" name="smtp_port" value="<?php echo wy_h(wy_setting('smtp_port', '465')); ?>"></div>
 						<div class="col-4">
-							<label class="form-label small">加密方式</label>
+							<label class="form-label">加密方式</label>
 							<?php $sec = wy_setting('smtp_secure', 'ssl'); ?>
 							<select class="form-select form-select-sm" name="smtp_secure">
 								<option value="ssl" <?php echo $sec === 'ssl' ? 'selected' : ''; ?>>SSL（465）</option>
@@ -155,46 +158,42 @@ admin_header('系统设置');
 								<option value="none" <?php echo $sec === 'none' ? 'selected' : ''; ?>>无加密</option>
 							</select>
 						</div>
-						<div class="col-8"><label class="form-label small">账号</label><input class="form-control form-control-sm" name="smtp_user" value="<?php echo wy_h(wy_setting('smtp_user', '')); ?>" autocomplete="off"></div>
-						<div class="col-12"><label class="form-label small">密码 / 授权码（留空不修改）</label><input type="password" class="form-control form-control-sm" name="smtp_pass" value="" autocomplete="new-password"></div>
-						<div class="col-6"><label class="form-label small">发件人邮箱</label><input class="form-control form-control-sm" name="smtp_from" value="<?php echo wy_h(wy_setting('smtp_from', '')); ?>" placeholder="noreply@wenyinos.com"></div>
-						<div class="col-6"><label class="form-label small">发件人名称</label><input class="form-control form-control-sm" name="smtp_from_name" value="<?php echo wy_h(wy_setting('smtp_from_name', '玟茵开源社区')); ?>"></div>
+						<div class="col-8"><label class="form-label">账号</label><input class="form-control form-control-sm" name="smtp_user" value="<?php echo wy_h(wy_setting('smtp_user', '')); ?>" autocomplete="off"></div>
+						<div class="col-12"><label class="form-label">密码 / 授权码（留空不修改）</label><input type="password" class="form-control form-control-sm" name="smtp_pass" value="" autocomplete="new-password"></div>
+						<div class="col-6"><label class="form-label">发件人邮箱</label><input class="form-control form-control-sm" name="smtp_from" value="<?php echo wy_h(wy_setting('smtp_from', '')); ?>" placeholder="noreply@wenyinos.com"></div>
+						<div class="col-6"><label class="form-label">发件人名称</label><input class="form-control form-control-sm" name="smtp_from_name" value="<?php echo wy_h(wy_setting('smtp_from_name', '玟茵开源社区')); ?>"></div>
 					</div>
-					<button class="btn btn-sm btn-brand text-white mt-3">保存邮件设置</button>
+					<div class="d-flex justify-content-end mt-3"><button class="btn btn-sm btn-brand text-white">保存邮件设置</button></div>
 				</form>
-			</div>
-		</div>
-
-		<div class="card">
-			<div class="card-body">
-				<h6 class="mb-3"><i class="fas fa-vial"></i> 发送测试邮件</h6>
+				<hr class="my-4">
+				<div class="section-label">发送测试邮件</div>
 				<form method="post" class="row g-2 align-items-end">
 					<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 					<input type="hidden" name="action" value="test_mail">
-					<div class="col-8"><label class="form-label small">收件邮箱</label><input class="form-control form-control-sm" name="test_to" placeholder="your@email.com"></div>
+					<div class="col-8"><label class="form-label">收件邮箱</label><input class="form-control form-control-sm" name="test_to" placeholder="your@email.com"></div>
 					<div class="col-4"><button class="btn btn-sm btn-outline-secondary w-100">发送测试</button></div>
 				</form>
 			</div>
 		</div>
 	</div>
 
-	<div class="col-lg-6">
-		<div class="card">
+	<div class="col-xl-6">
+		<div class="card h-100">
+			<div class="card-header"><i class="fas fa-user-plus card-title-icon"></i>自助注册</div>
 			<div class="card-body">
-				<h6 class="mb-3"><i class="fas fa-user-plus"></i> 自助注册设置</h6>
 				<form method="post">
 					<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 					<input type="hidden" name="action" value="save_register">
 					<div class="mb-3">
-						<label class="form-label small">注册开关</label>
+						<label class="form-label">注册开关</label>
 						<?php $regen = wy_setting('register_enabled', '1'); ?>
-						<div class="d-flex gap-3">
-							<div class="form-check"><input class="form-check-input" type="radio" name="register_enabled" value="1" id="reg1" <?php echo $regen === '1' ? 'checked' : ''; ?>><label class="form-check-label" for="reg1">开放注册</label></div>
-							<div class="form-check"><input class="form-check-input" type="radio" name="register_enabled" value="0" id="reg0" <?php echo $regen !== '1' ? 'checked' : ''; ?>><label class="form-check-label" for="reg0">关闭注册</label></div>
+						<div class="choice-grid">
+							<label class="choice-item"><input class="form-check-input" type="radio" name="register_enabled" value="1" <?php echo $regen === '1' ? 'checked' : ''; ?>>开放注册</label>
+							<label class="choice-item"><input class="form-check-input" type="radio" name="register_enabled" value="0" <?php echo $regen !== '1' ? 'checked' : ''; ?>>关闭注册</label>
 						</div>
 					</div>
 					<div class="mb-3">
-						<label class="form-label small">新用户默认组（决定注册后可访问的站点）</label>
+						<label class="form-label">新用户默认组</label>
 						<?php $reggrp = intval(wy_setting('register_group', '4')); ?>
 						<select class="form-select form-select-sm" name="register_group">
 							<?php foreach($groups as $g): ?>
@@ -203,72 +202,62 @@ admin_header('系统设置');
 							</option>
 							<?php endforeach; ?>
 						</select>
+						<div class="field-hint">决定新注册用户初始可访问的站点。</div>
 					</div>
 					<div class="mb-3">
-						<label class="form-label small">SMTP 认证（注册账号验证方式）</label>
+						<label class="form-label">注册验证方式</label>
 						<?php $sv = wy_setting('smtp_verify', '0'); ?>
 						<div class="d-flex flex-column gap-2">
-							<div class="form-check">
-								<input class="form-check-input" type="radio" name="smtp_verify" value="1" id="sv1" <?php echo $sv === '1' ? 'checked' : ''; ?>>
-								<label class="form-check-label" for="sv1">开启：注册后自动发送验证邮件，点击链接即通过</label>
-							</div>
-							<div class="form-check">
-								<input class="form-check-input" type="radio" name="smtp_verify" value="0" id="sv0" <?php echo $sv !== '1' ? 'checked' : ''; ?>>
-								<label class="form-check-label" for="sv0">关闭：不发邮件，由管理员在「用户管理」中点击「通过验证」</label>
-							</div>
+							<label class="choice-item align-items-start"><input class="form-check-input mt-1" type="radio" name="smtp_verify" value="1" <?php echo $sv === '1' ? 'checked' : ''; ?><span><b>邮件验证</b><span class="field-hint d-block">注册后自动发送验证邮件，点击链接即通过</span></span></label>
+							<label class="choice-item align-items-start"><input class="form-check-input mt-1" type="radio" name="smtp_verify" value="0" <?php echo $sv !== '1' ? 'checked' : ''; ?><span><b>管理员审核</b><span class="field-hint d-block">不发邮件，由管理员在「用户管理」中点击「通过验证」</span></span></label>
 						</div>
 					</div>
-					<button class="btn btn-sm btn-brand text-white">保存注册设置</button>
+					<div class="d-flex justify-content-between align-items-center">
+						<span class="field-hint">注册入口：<a href="../register.php" target="_blank">../register.php</a></span>
+						<button class="btn btn-sm btn-brand text-white">保存注册设置</button>
+					</div>
 				</form>
-				<p class="text-muted small mt-3 mb-0">注册入口：<a href="../register.php" target="_blank">../register.php</a>（登录页也有「注册新账号」链接）。新用户注册后为「待验证」，通过验证后方可登录（两种通道见上）。</p>
 			</div>
-			</div>
+		</div>
+	</div>
 
-			<div class="card mt-4">
-				<div class="card-body">
-					<h6 class="mb-3"><i class="fab fa-github"></i> GitHub 登录</h6>
-					<?php
-					$oauthEnabled = wy_setting('oauth_github_enabled', '0');
-					$oauthRegister = wy_setting('oauth_github_register', '1');
-					$oauthGroup = intval(wy_setting('oauth_github_group', '4'));
-					$oauthSecretSet = wy_setting('oauth_github_client_secret', '') !== '';
-					$oauthCallback = wy_setting('oauth_github_callback', wy_base_url() . '/oauth/github_callback.php');
-					?>
-					<div class="small mb-2 <?php echo wy_github_enabled() ? 'text-success' : 'text-muted'; ?>">
-						当前状态：<?php echo wy_github_enabled() ? '已启用' : '未启用（需填写 Client ID / Client Secret / 回调地址）'; ?>
-					</div>
-					<form method="post">
-						<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
-						<input type="hidden" name="action" value="save_oauth">
-						<div class="mb-2">
-							<label class="form-label small">Client ID</label>
-							<input class="form-control form-control-sm" name="oauth_github_client_id" value="<?php echo wy_h(wy_setting('oauth_github_client_id', '')); ?>" autocomplete="off">
-						</div>
-						<div class="mb-2">
-							<label class="form-label small">Client Secret（<?php echo $oauthSecretSet ? '已配置，留空不修改' : '未配置'; ?>）</label>
-							<input type="password" class="form-control form-control-sm" name="oauth_github_client_secret" value="" autocomplete="new-password">
-						</div>
-						<div class="mb-2">
-							<label class="form-label small">Authorization callback URL</label>
-							<input class="form-control form-control-sm" name="oauth_github_callback" value="<?php echo wy_h($oauthCallback); ?>">
-							<div class="field-hint">必须与 GitHub OAuth App 的 Authorization callback URL 完全一致。</div>
-						</div>
-						<div class="mb-2">
-							<label class="form-label small">GitHub 登录开关</label>
-							<div class="d-flex gap-3">
-								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_enabled" value="1" id="ogh1" <?php echo $oauthEnabled === '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogh1">启用</label></div>
-								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_enabled" value="0" id="ogh0" <?php echo $oauthEnabled !== '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogh0">关闭</label></div>
+	<div class="col-xl-6">
+		<div class="card h-100">
+			<div class="card-header d-flex align-items-center justify-content-between">
+				<span><i class="fab fa-github card-title-icon"></i>GitHub 登录</span>
+				<span class="badge <?php echo wy_github_enabled() ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?php echo wy_github_enabled() ? '已启用' : '未启用'; ?></span>
+			</div>
+			<div class="card-body">
+				<?php
+				$oauthEnabled = wy_setting('oauth_github_enabled', '0');
+				$oauthRegister = wy_setting('oauth_github_register', '1');
+				$oauthGroup = intval(wy_setting('oauth_github_group', '4'));
+				$oauthSecretSet = wy_setting('oauth_github_client_secret', '') !== '';
+				$oauthCallback = wy_setting('oauth_github_callback', wy_base_url() . '/oauth/github_callback.php');
+				?>
+				<form method="post">
+					<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
+					<input type="hidden" name="action" value="save_oauth">
+					<div class="row g-3">
+						<div class="col-12"><label class="form-label">Client ID</label><input class="form-control form-control-sm" name="oauth_github_client_id" value="<?php echo wy_h(wy_setting('oauth_github_client_id', '')); ?>" autocomplete="off"></div>
+						<div class="col-12"><label class="form-label">Client Secret（<?php echo $oauthSecretSet ? '已配置，留空不修改' : '未配置'; ?>）</label><input type="password" class="form-control form-control-sm" name="oauth_github_client_secret" value="" autocomplete="new-password"></div>
+						<div class="col-12"><label class="form-label">Authorization callback URL</label><input class="form-control form-control-sm" name="oauth_github_callback" value="<?php echo wy_h($oauthCallback); ?>"><div class="field-hint">必须与 GitHub OAuth App 的 Authorization callback URL 完全一致。</div></div>
+						<div class="col-md-6">
+							<label class="form-label">GitHub 登录开关</label>
+							<div class="choice-grid">
+								<label class="choice-item"><input class="form-check-input" type="radio" name="oauth_github_enabled" value="1" <?php echo $oauthEnabled === '1' ? 'checked' : ''; ?>>启用</label>
+								<label class="choice-item"><input class="form-check-input" type="radio" name="oauth_github_enabled" value="0" <?php echo $oauthEnabled !== '1' ? 'checked' : ''; ?>>关闭</label>
 							</div>
 						</div>
-						<div class="mb-2">
-							<label class="form-label small">GitHub 首次登录</label>
-							<div class="d-flex flex-column gap-1">
-								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_register" value="1" id="ogr1" <?php echo $oauthRegister === '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogr1">自动创建社区账号（默认组见下）</label></div>
-								<div class="form-check"><input class="form-check-input" type="radio" name="oauth_github_register" value="0" id="ogr0" <?php echo $oauthRegister !== '1' ? 'checked' : ''; ?>><label class="form-check-label" for="ogr0">仅允许已绑定账号登录</label></div>
+						<div class="col-md-6">
+							<label class="form-label">首次登录</label>
+							<div class="choice-grid">
+								<label class="choice-item"><input class="form-check-input" type="radio" name="oauth_github_register" value="1" <?php echo $oauthRegister === '1' ? 'checked' : ''; ?>>自动注册</label>
+								<label class="choice-item"><input class="form-check-input" type="radio" name="oauth_github_register" value="0" <?php echo $oauthRegister !== '1' ? 'checked' : ''; ?>>仅已绑定</label>
 							</div>
 						</div>
-						<div class="mb-2">
-							<label class="form-label small">GitHub 注册默认组</label>
+						<div class="col-12">
+							<label class="form-label">GitHub 注册默认组</label>
 							<select class="form-select form-select-sm" name="oauth_github_group">
 								<?php foreach($groups as $g): ?>
 								<option value="<?php echo intval($g['id']); ?>" <?php echo $oauthGroup === intval($g['id']) ? 'selected' : ''; ?>>
@@ -276,36 +265,31 @@ admin_header('系统设置');
 								</option>
 								<?php endforeach; ?>
 							</select>
+							<div class="field-hint">GitHub 新用户手动填写邮箱并完成社区邮箱验证后，加入此组。</div>
 						</div>
-						<button class="btn btn-sm btn-brand text-white mt-2">保存 GitHub 设置</button>
-					</form>
-					<p class="text-muted small mt-3 mb-0">
-						OAuth App 在 <a href="https://github.com/settings/developers" target="_blank" rel="noopener">GitHub Developer Settings</a> 创建。
-						回调地址本地联调示例：<code>http://127.0.0.1:8080/auth/oauth/github_callback.php</code>。
-					</p>
-				</div>
+					</div>
+					<div class="d-flex justify-content-end mt-3"><button class="btn btn-sm btn-brand text-white">保存 GitHub 设置</button></div>
+				</form>
+				<p class="text-muted small mt-3 mb-0">
+					OAuth App 在 <a href="https://github.com/settings/developers" target="_blank" rel="noopener">GitHub Developer Settings</a> 创建。
+				</p>
 			</div>
+		</div>
+	</div>
 
-			<div class="card mt-4">
-				<div class="card-body">
-					<h6 class="mb-3"><i class="fas fa-shield-halved"></i> 人机验证（Cloudflare Turnstile · 仅注册页）</h6>
+	<div class="col-xl-6">
+		<div class="card h-100">
+			<div class="card-header"><i class="fas fa-shield-halved card-title-icon"></i>人机验证（Cloudflare Turnstile）</div>
+			<div class="card-body">
 				<form method="post">
 					<input type="hidden" name="csrf" value="<?php echo wy_h(admin_csrf()); ?>">
 					<input type="hidden" name="action" value="save_captcha">
-					<div class="mb-2">
-						<label class="form-label small">Site Key</label>
-						<input class="form-control form-control-sm" name="turnstile_site_key" value="<?php echo wy_h(wy_setting('turnstile_site_key', '')); ?>" autocomplete="off">
-					</div>
-					<div class="mb-3">
-						<label class="form-label small">Secret Key（留空不修改）</label>
-						<input type="password" class="form-control form-control-sm" name="turnstile_secret" value="" autocomplete="new-password">
-					</div>
-					<button class="btn btn-sm btn-brand text-white">保存人机验证设置</button>
+					<div class="mb-3"><label class="form-label">Site Key</label><input class="form-control form-control-sm" name="turnstile_site_key" value="<?php echo wy_h(wy_setting('turnstile_site_key', '')); ?>" autocomplete="off"></div>
+					<div class="mb-3"><label class="form-label">Secret Key（留空不修改）</label><input type="password" class="form-control form-control-sm" name="turnstile_secret" value="" autocomplete="new-password"></div>
+					<div class="d-flex justify-content-end"><button class="btn btn-sm btn-brand text-white">保存人机验证设置</button></div>
 				</form>
 				<p class="text-muted small mt-3 mb-0">
-					在 <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare 控制台</a> → Turnstile 创建站点获取密钥（免费，需填写域名）。
-					两项均填写后注册页生效；清空 Site Key 即关闭。
-					官方测试密钥：Site Key <code>1x00000000000000000000AA</code>（始终通过）、Secret Key <code>1x0000000000000000000000000000000AA</code>，可用于本地联调。
+					在 <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare 控制台</a> → Turnstile 创建站点获取密钥（免费，需填写域名）。两项均填写后注册页生效；清空 Site Key 即关闭。
 				</p>
 			</div>
 		</div>

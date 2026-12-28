@@ -152,6 +152,7 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Noto Sans SC", "PingF
 	.site-grid { grid-template-columns: 1fr; }
 }
 </style>
+<link rel="stylesheet" href="../assets/auth-theme.css">
 </head>
 <body>
 <div class="panel-page">

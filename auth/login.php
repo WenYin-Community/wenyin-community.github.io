@@ -151,7 +151,7 @@ wy_page_head('登录', '欢迎登录', '统一认证中心');
 <div style="display:flex;align-items:center;gap:12px;margin:22px 0 18px;color:#b3aac9;font-size:12px;">
 	<span style="flex:1;height:1px;background:#eee8fa;"></span><span>或</span><span style="flex:1;height:1px;background:#eee8fa;"></span>
 </div>
-<a href="oauth/github_start.php?action=login" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:44px;border-radius:8px;background:#24292f;color:#fff;text-decoration:none;font-size:15px;font-weight:600;">
+<a href="oauth/github_start.php?action=login" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:10px;background:#2d2140;border:1px solid #2d2140;color:#fff;text-decoration:none;font-size:15px;font-weight:600;">
 	<i class="fab fa-github" style="font-size:18px;"></i> 使用 GitHub 登录
 </a>
 <?php endif; ?>

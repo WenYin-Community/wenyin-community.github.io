@@ -55,34 +55,35 @@ function admin_header($title, $subtitle = '')
 	--admin-muted: #6b5b8a;
 	--admin-bg: #fcfafd;
 }
-body { background: var(--admin-bg); font-family: -apple-system, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; color: #2d2640; }
+body { background: var(--admin-bg); font-family: -apple-system, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; color: #2d2640; font-size: 15px; }
 .admin-navbar { background: #fff; border-bottom: 1px solid var(--admin-border); box-shadow: 0 1px 2px rgba(64, 42, 117, .04); }
 .admin-navbar .navbar-brand { color: var(--admin-primary) !important; font-weight: 700; letter-spacing: .3px; }
 .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(160deg, #402a75 0%, #6d4bb8 100%); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; margin-right: 8px; }
-.admin-nav { display: flex; flex-wrap: wrap; gap: 4px; }
-.admin-nav .nav-link { color: #5c5470; border-radius: 8px; padding: 7px 13px; font-size: 14px; }
+.admin-nav { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.admin-nav .nav-link { color: #5c5470; border-radius: 8px; padding: 7px 14px; font-size: 15px; }
 .admin-nav .nav-link:hover { background: #f5f1fd; color: var(--admin-primary-dark); }
 .admin-nav .nav-link.active { background: var(--admin-primary-soft); color: var(--admin-primary-dark) !important; font-weight: 600; }
-.admin-user { font-size: 13px; color: var(--admin-muted); }
-.admin-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 2px 0 22px; }
-.admin-eyebrow { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: #9a91b0; margin-bottom: 5px; }
-.admin-title { font-size: 26px; font-weight: 700; color: #2d2640; margin: 0; letter-spacing: .5px; }
-.admin-subtitle { font-size: 13px; color: var(--admin-muted); margin-top: 6px; }
+.admin-user { font-size: 14px; color: var(--admin-muted); }
+.admin-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 2px 0 24px; }
+.admin-eyebrow { font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: #9a91b0; margin-bottom: 6px; }
+.admin-title { font-size: 28px; font-weight: 700; color: #2d2640; margin: 0; letter-spacing: .5px; }
+.admin-subtitle { font-size: 14px; color: var(--admin-muted); margin-top: 7px; }
 .card { border: 1px solid var(--admin-border); border-radius: 16px; box-shadow: 0 4px 20px rgba(74, 44, 130, .05), 0 1px 2px rgba(74, 44, 130, .04); }
-.card-header { background: #faf8ff; border-bottom: 1px solid #eee8fa; padding: 14px 20px; font-weight: 600; color: #2d2640; }
+.card-header { background: #faf8ff; border-bottom: 1px solid #eee8fa; padding: 15px 20px; font-weight: 600; font-size: 15px; color: #2d2640; }
 .card-header .card-title-icon { color: var(--admin-primary); margin-right: 7px; }
 .card-body { padding: 20px; }
-.table { font-size: 13.5px; margin-bottom: 0; }
-.table > thead th { font-size: 11.5px; letter-spacing: .3px; color: var(--admin-muted); font-weight: 600; background: #faf8ff; border-bottom: 1px solid #eee8fa; padding-top: 10px; padding-bottom: 10px; white-space: nowrap; }
+.table { font-size: 14.5px; margin-bottom: 0; }
+.table > thead th { font-size: 12.5px; letter-spacing: .3px; color: var(--admin-muted); font-weight: 600; background: #faf8ff; border-bottom: 1px solid #eee8fa; padding-top: 11px; padding-bottom: 11px; white-space: nowrap; }
 .table > tbody > tr > td { padding-top: 11px; padding-bottom: 11px; vertical-align: middle; }
 .table-hover > tbody > tr:hover > * { --bs-table-hover-bg: #faf8ff; }
+.badge { font-size: 12px; }
 .badge-g { background: var(--admin-primary-soft); color: var(--admin-primary); font-weight: 500; margin-right: 4px; }
 .badge-soft { background: #f5f3f9; color: #6f6784; font-weight: 500; }
-.section-label { font-size: 12px; font-weight: 600; color: var(--admin-primary); letter-spacing: .4px; margin-bottom: 8px; }
-.field-hint { font-size: 11px; color: #9a91b0; margin-top: 4px; line-height: 1.6; }
+.section-label { font-size: 13px; font-weight: 600; color: var(--admin-primary); letter-spacing: .4px; margin-bottom: 9px; }
+.field-hint { font-size: 12px; color: #9a91b0; margin-top: 5px; line-height: 1.65; }
 .stat-card { border: 1px solid var(--admin-border); border-radius: 14px; background: #fff; padding: 16px 18px; height: 100%; box-shadow: 0 4px 16px rgba(64, 42, 117, .04); }
-.stat-card .stat-value { font-size: 24px; font-weight: 700; color: #2d2640; line-height: 1.2; }
-.stat-card .stat-label { font-size: 12px; color: var(--admin-muted); margin-top: 3px; }
+.stat-card .stat-value { font-size: 26px; font-weight: 700; color: #2d2640; line-height: 1.2; }
+.stat-card .stat-label { font-size: 13px; color: var(--admin-muted); margin-top: 4px; }
 .stat-card .stat-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--admin-primary-soft); color: var(--admin-primary); display: grid; place-items: center; font-size: 15px; }
 .choice-grid { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice-item { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #e3ddf0; border-radius: 8px; background: #fff; font-size: 13px; color: #5c5470; cursor: pointer; margin: 0; }
@@ -97,15 +98,15 @@ body { background: var(--admin-bg); font-family: -apple-system, "Segoe UI", "Not
 .group-card { border: 1px solid var(--admin-border); border-radius: 14px; }
 .group-card .card-header { background: #faf8ff; border-bottom: 1px solid #eee8fa; padding: 14px 18px; }
 .group-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.group-name { font-size: 16px; font-weight: 600; color: #2d2640; }
-.group-meta { font-size: 12px; color: var(--admin-muted); }
+.group-name { font-size: 17px; font-weight: 600; color: #2d2640; }
+.group-meta { font-size: 13px; color: var(--admin-muted); }
 .group-footer { border-top: 1px solid #f0ebfa; margin-top: 16px; padding-top: 12px; }
 .new-group-card { border-style: dashed; }
 .btn-brand { background: var(--admin-primary); border-color: var(--admin-primary); }
 .btn-brand:hover { background: var(--admin-primary-dark); border-color: var(--admin-primary-dark); }
 .form-control, .form-select { border-radius: 8px; border-color: #e3ddf0; }
 .form-control:focus, .form-select:focus { border-color: var(--admin-primary); box-shadow: 0 0 0 3px rgba(109, 75, 184, .12); }
-.form-label { font-size: 12.5px; color: #5c5470; }
+.form-label { font-size: 13.5px; color: #5c5470; }
 .btn-theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(111, 66, 193, .32); background: rgba(111, 66, 193, .06); color: var(--admin-primary); font-size: .9rem; cursor: pointer; transition: all .25s ease; }
 .btn-theme-toggle:hover { border-color: var(--admin-primary); background: rgba(111, 66, 193, .14); color: var(--admin-primary-dark); transform: translateY(-1px); }
 .btn-theme-toggle i { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
@@ -147,7 +148,7 @@ body { background: var(--admin-bg); font-family: -apple-system, "Segoe UI", "Not
 <link rel="stylesheet" href="../../assets/css/auth-theme.css">
 </head>
 <body>
-<nav class="navbar admin-navbar sticky-top">
+<nav class="navbar navbar-expand-lg admin-navbar sticky-top">
 	<div class="container flex-wrap">
 		<a class="navbar-brand d-flex align-items-center" href="index.php"><span class="brand-mark"><i class="fas fa-shield-halved"></i></span> 认证中心后台</a>
 		<ul class="navbar-nav admin-nav me-auto my-2 my-lg-0">
